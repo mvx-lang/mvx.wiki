@@ -315,6 +315,12 @@ holding session ends. A purely local (embedded LMDB / directory) file
 uses the process-local lock table, which coordinates only within one
 process.
 
+A lock is keyed by the **record id**, so for a mapped file it covers the
+whole logical record at once — the parent columns and every association
+child-table row — because those rows all belong to that id. Locking a
+mapped record therefore locks its subtables too; there is no separate,
+independently lockable child row.
+
 A locking read (`READU`, `READVU`, `MATREADU`) may carry a **`LOCKED`**
 clause, which runs when another session already holds the record — the
 read then neither blocks nor takes the lock:
