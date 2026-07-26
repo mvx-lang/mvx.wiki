@@ -171,10 +171,12 @@ CREATE TABLE ORDERS_ORDERITEMS (
 `MAP file DATA` also previews the projected rows (the record decomposed
 into its parent row and child rows).
 
-**`BUILD-MAP file field…`** materialises the mapping for real on a SQL
-backend: the runtime computes the projection and the driver adds the
+**`BUILD-MAP file field… {PROGRESS}`** materialises the mapping for real on a
+SQL backend: the runtime computes the projection and the driver adds the
 columns to the record's own table and backfills every record, so the raw
-`rec` blob and the queryable columns sit side by side:
+`rec` blob and the queryable columns sit side by side. A full backfill can be
+millions of records; add **`PROGRESS`** for a live `records / total (percent) at
+rate` indicator on stderr (silent otherwise — the count summary always prints):
 
 ```
 > BUILD-MAP CUST NAME CITY CREDIT
