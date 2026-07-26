@@ -1,0 +1,255 @@
+# Statements
+
+Reference, alphabetically. `{...}` marks optional parts.
+
+### Assignment
+```
+var = expr
+var<a{,v{,s}}> = expr        dynamic-array replace
+ARR(i{,j}) = expr            dimensioned element
+var += expr                  compound: also -= *= /= and := (append)
+```
+`target OP= value` is shorthand for `target = target OP value`; `:=`
+appends (string concatenation). It works on any assignable target.
+
+### BEGIN CASE
+```
+BEGIN CASE
+CASE cond
+   statements
+CASE 1                       the catch-all
+   statements
+END CASE
+```
+The first true `CASE` wins.
+
+### CALL
+```
+CALL NAME(args...)
+CALL @VAR(args...)           indirect: VAR holds the subroutine name
+```
+Arguments pass by reference. Resolution happens at call time: the
+program itself, then cataloged `LIB/` libraries, linked packages, and
+the system account.
+
+### FUNCTION / DEFFUN
+```
+FUNCTION NAME(args...)       first line of a function program
+   ...
+   RETURN(value)             return a result (RETURN alone returns "")
+```
+```
+DEFFUN NAME(argcount)        declare a function so NAME(...) is a call
+X = NAME(a, b)               call it in any expression
+```
+A `FUNCTION` is a program that yields a value through `RETURN(expr)`; it
+compiles and catalogs like a subroutine and shares the same resolution.
+A caller `DEFFUN`s the function (before first use) so `NAME(...)` reads as
+a call rather than an array reference, then uses it anywhere an
+expression is allowed — including recursively. Arguments are passed by
+value.
+
+### COMMON
+```
+COMMON {/BLOCK/} item, item(dims), ...
+```
+
+### DIM
+```
+DIM A(rows{, cols})
+```
+
+### ECHO
+```
+ECHO ON | ECHO OFF
+```
+Terminal echo for `INPUT` (password entry).
+
+### EQUATE
+```
+EQUATE name TO expr
+EQUATE name LITERALLY expr      (LIT is accepted for LITERALLY)
+```
+A compile-time constant: every later use of `name` in expression context
+expands to `expr` — so `EQUATE AM TO CHAR(254)` then `X<1> = AM` needs no
+runtime lookup, and a numeric equate stays eligible for specialisation
+(`EQUATE SIZE TO 5 ; DIM V(SIZE)`). The right-hand side is any expression
+and may reference earlier equates. Names must be declared before use and
+cannot be redefined or assigned to.
+
+### END / STOP / RETURN / NULL
+`END` ends the program text. `STOP` ends the program immediately —
+even from inside a subroutine. `RETURN` returns from a `GOSUB`, or
+from a subroutine when the GOSUB stack is empty. `NULL` is an explicit
+no-op — useful as the body of an otherwise-empty `THEN` or `CASE`.
+
+### EXECUTE
+```
+EXECUTE sentence {CAPTURING var} {RETURNING var}
+```
+Runs a TCL sentence in a child session. `CAPTURING` collects its
+output as a dynamic array (line per attribute); `RETURNING` receives
+the exit status. A select list formed by the sentence (e.g. an
+EXECUTEd `SELECT`) is consumed by this program's next `READNEXT`.
+`PERFORM` is a synonym.
+
+### FOR / NEXT
+```
+FOR I = first TO last {STEP n}
+   statements
+NEXT I
+```
+Inside any `FOR` or `LOOP`, `CONTINUE` skips to the next iteration and
+`EXIT` leaves the innermost loop.
+
+### FORMLIST
+```
+FORMLIST dynarray
+```
+Installs the attributes of `dynarray` as the active select list.
+
+### GOTO / GOSUB
+```
+GOTO label      GO TO label      GOSUB label ... RETURN
+ON expr GOTO  l1, l2, ...        computed jump to the expr-th label
+ON expr GOSUB l1, l2, ...        computed GOSUB to the expr-th label
+```
+Labels are numbers at the start of a line. GOSUBs nest to depth 1024.
+For `ON`, `expr` selects a target 1-based; a value outside `1..n` falls
+through to the next statement.
+
+### IF
+```
+IF cond THEN statement {ELSE statement}
+
+IF cond THEN
+   statements
+END ELSE
+   statements
+END
+```
+Single-line and block forms mix freely; `ELSE` without `THEN` is
+allowed.
+
+### INPUT
+```
+INPUT var
+```
+Reads one line from standard input. At end of input the program ends.
+
+### LOOP
+```
+LOOP
+   statements                pre-condition body
+WHILE cond DO                or UNTIL cond DO
+   statements                post-condition body
+REPEAT
+```
+
+### LOCATE
+```
+LOCATE(item, dynarray{, attr#{, value#}}; setting {; order}) THEN/ELSE
+```
+Finds `item` at the given level. `setting` receives the position — on
+ELSE, the insertion point (per `order`: `AL`, `AR`, `DL`, `DR`) or
+count+1.
+
+### MAT
+```
+MAT A = expr                 fill every element
+MAT A = MAT B                copy (dimensions must match)
+```
+
+### MATPARSE / MATBUILD
+```
+MATPARSE arr FROM strexpr {USING delim}
+MATBUILD strvar FROM arr {USING delim}
+```
+The in-memory pair to `MATREAD`/`MATWRITE`, with no file. `MATPARSE`
+splits a string across a `DIM`'d array — the last element absorbs any
+overflow, short input leaves trailing elements empty. `MATBUILD` joins
+the elements back into a string, dropping trailing empties. The delimiter
+defaults to `@FM`; `USING` gives any string (`MATBUILD S FROM P USING
+","`).
+
+### PRINT / CRT
+```
+PRINT expr {: expr ...} {,} {:}
+```
+`:` between items concatenates; `,` advances to the next 18-column
+zone; a trailing `:` suppresses the newline. Cursor addressing and
+colours are just strings — see the terminal chapter.
+
+### File statements
+```
+OPEN {"DICT",} "file" TO fvar THEN/ELSE
+READ var FROM fvar, id THEN/ELSE
+READU var FROM fvar, id THEN/ELSE     read with record lock
+WRITE expr ON fvar, id                releases the lock
+WRITEU expr ON fvar, id               keeps the lock
+READV  var FROM fvar, id, n THEN/ELSE read attribute n of a record
+READVU var FROM fvar, id, n THEN/ELSE same, with a record lock
+READU  var FROM fvar, id LOCKED ... END THEN/ELSE   (LOCKED: held elsewhere)
+WRITE  expr ON fvar, id ON ERROR ... END           (ON ERROR: backend fault)
+WRITEV  expr ON fvar, id, n           replace attribute n, keep the rest
+WRITEVU expr ON fvar, id, n           same, keeps the lock
+MATREAD  arr FROM fvar, id THEN/ELSE  fields (@FM) -> array elements
+MATREADU arr FROM fvar, id THEN/ELSE  same, with a record lock
+MATWRITE  arr ON fvar, id             elements -> record; releases the lock
+MATWRITEU arr ON fvar, id             keeps the lock
+DELETE fvar, id
+RELEASE {fvar, id}                    bare form releases all
+SELECT fvar                           form the active select list
+READNEXT var THEN/ELSE                next id from the active list
+```
+A select list left unconsumed when a program ends passes to the next
+command in the TCL session.
+
+## Conditional compilation
+
+A source preprocessor runs before parsing, in the UniVerse/UniData
+style, so the same source can target several MultiValue systems:
+
+```
+$DEFINE name {value}     define a symbol (optional replacement value)
+$UNDEFINE name           remove a definition
+$IFDEF name              keep the block if name is defined
+$IFNDEF name             keep the block if name is NOT defined
+$ELSE                    the other branch
+$ENDIF                   end the conditional
+```
+
+`MVX` is predefined by the `mvx-basic` compiler; define your own on the
+command line with `-D NAME` or `-D NAME=value`. A `$DEFINE` with a value
+also substitutes that value wherever the name appears (outside string
+literals). Inactive lines are blanked, not removed, so error messages
+and the source-level debugger still line up with the original file.
+
+```basic
+$IFDEF MVX
+   OPEN "ORDERS" TO F ELSE STOP
+$ELSE
+   OPEN "", "ORDERS" TO F ELSE STOP     ;* UniVerse two-argument form
+$ENDIF
+```
+
+This is the portability seam: commit an account to git on one platform,
+`mvx-git clone` it on MVX, and — with the `$IFDEF`s set correctly — it
+compiles and runs.
+
+### Source inclusion
+
+```
+$INCLUDE item            splice a sibling source file
+$INSERT item             synonym for $INCLUDE
+$INCLUDE file item       splice file/item (the directory-file layout)
+```
+
+`$INCLUDE` and `$INSERT` pull another source file in where the directive
+stands — the classic way to share `EQUATE`s, `COMMON` blocks, and
+`DEFFUN` declarations across programs. The target resolves relative to
+the including file's directory (a `.b` suffix is tried as a fallback),
+includes may nest, and `$DEFINE`/`$IFDEF` state carries across the
+boundary. A compiler tracks each spliced line back to its origin, so a
+compile error in an included file reports *that* file and line, and the
+source-level debugger still steps the right code.
