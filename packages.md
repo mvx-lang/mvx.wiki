@@ -5,11 +5,13 @@ gain its verbs and subroutines:
 
 ```
 mypkg/
-  PKG           manifest: name / version / description / dependencies
+  PKG           manifest: name / version / description / systems / dependencies
+  EXPORTS       expression functions this package adds  (NAME MINARGS MAXARGS)
+  NATIVE        native extension build: C sources + optional pkg-config deps
   BP/           source (mains become verbs, SUBROUTINEs become library)
   VOC/          one text record per verb:  V  then  CATALOG/<name>
   CATALOG/      built verb executables      (mkpkg output)
-  LIB/          built subroutine library    (mkpkg output)
+  LIB/          built subroutine + extension libraries (mkpkg output)
 ```
 
 Build with `scripts/mkpkg.sh mypkg` — main programs compile into
@@ -28,7 +30,10 @@ cmd@1.0   ok   /path/to/cmd
 ```
 
 The `PKG` manifest is a plain record: attribute 1 name, 2 version, 3
-description, 4 onward dependency names. `LINK-PKG` links the whole
+description, 4 **systems** (the MV platforms the package targets — `mvx`,
+`unidata`, `universe`, … — space-separated), 5 onward dependency names.
+`LINK-PKG` refuses a package that declares systems but not `mvx`; a native
+extension package (below) is inherently `mvx`-only. `LINK-PKG` links the whole
 dependency closure — satisfying each dependency against already
 linked packages, then a directory of that name beside the requiring
 package, then `$MVXPKGPATH` — and refuses cleanly when one cannot be
@@ -68,6 +73,37 @@ package and build them into `LIB/` with a `build-native.sh` script
 The git package does this — its git operations are libgit2-backed
 native subroutines, so libgit2 burdens neither the runtime nor
 programs that never use git.
+
+## Language extensions (native expression functions)
+
+Beyond statement subroutines, a package can add **expression functions** —
+value-returning intrinsics usable in expressions, `X = JSONENCODE(rec, spec)`,
+exactly like a built-in. A native library declares them through the extension
+ABI (`runtime/include/mvx_ext.h`):
+
+```c
+static void ext_jsonencode(mvx_ctx *ctx, mv_value *ret, int32_t argc,
+                           mv_value **argv) { ... write ret ... }
+static const mvx_extfn fns[] = { {"JSONENCODE", 2, 2, ext_jsonencode}, ... };
+static const mvx_ext ext = {"json", 2, fns};
+const mvx_ext *mvx_ext_entry(int abi) { return abi == MVX_EXT_ABI ? &ext : 0; }
+```
+
+The package declares the same names in **`EXPORTS`** (`NAME MINARGS MAXARGS`, one
+per line) so the compiler accepts them, and a **`NATIVE`** manifest (source
+files, plus optional `pkgconfig: <libs>` lines) that `mkpkg` builds into
+`LIB/libmvxext_<pkg>`. Runtime symbols (`mv_*`, `mvx_*`, the core mapper) resolve
+from the host at load, like the storage drivers. The functions are also callable
+as statements (`CALL NAME(...)`), and a package shipping only a prebuilt
+`libmvxext_<pkg>` with no sources is **binary-only**.
+
+**Inclusion is configuration, not a flag.** A package is available to compile
+against and run once it is either **installed into the toolchain** — the CMake
+`MVX_PACKAGES` list builds packages into the system account, so their functions
+are always available (it defaults to `json`) — or **linked into an account**
+with `LINK-PKG` (the compiler reads that account's linked `PACKAGES`). The JSON
+codec is the reference: `packages/json` provides `JSONENCODE`/`JSONDECODE` as a
+native extension while the mapping engine stays in the core runtime.
 
 ## Subroutine libraries
 
