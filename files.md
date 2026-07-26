@@ -176,7 +176,9 @@ SQL backend: the runtime computes the projection and the driver adds the
 columns to the record's own table and backfills every record, so the raw
 `rec` blob and the queryable columns sit side by side. A full backfill can be
 millions of records; add **`PROGRESS`** for a live `records / total (percent) at
-rate` indicator on stderr (silent otherwise — the count summary always prints):
+rate` indicator on stderr (silent otherwise — the count summary always prints).
+On a SQL backend the backfill is **batched in a transaction** (committing every
+few thousand rows), so it pays a handful of commits rather than one per record:
 
 ```
 > BUILD-MAP CUST NAME CITY CREDIT
