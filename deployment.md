@@ -219,7 +219,11 @@ arbitrated across processes** — a `READU` takes a Postgres session-level
 process blocks (or, with `LOCKED`, reports busy to) another process on
 the same PG-backed file, and the lock releases on `WRITE` / `RELEASE` or
 when the holding session ends. No extra tables or configuration: the
-advisory locks live in Postgres itself.
+advisory locks live in Postgres itself. The advisory lock is taken for
+native-mapped and unmapped files (where the backend holds the
+authoritative data); a mirror-mapped file, whose SQL is only a derived
+projection of an authoritative record blob, uses the process-local lock
+table instead.
 
 ## Credentials and secrets (`.mvx-private`)
 

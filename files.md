@@ -315,11 +315,21 @@ holding session ends. A purely local (embedded LMDB / directory) file
 uses the process-local lock table, which coordinates only within one
 process.
 
-A lock is keyed by the **record id**, so for a mapped file it covers the
-whole logical record at once — the parent columns and every association
-child-table row — because those rows all belong to that id. Locking a
-mapped record therefore locks its subtables too; there is no separate,
-independently lockable child row.
+A backend lock is keyed by the **record id**, so it covers the whole
+logical record at once — for a mapped file that is the parent columns
+and every association child-table row, because those rows all belong to
+that id. There is no separate, independently lockable child row.
+
+Whether a Postgres file takes the *backend* (cross-process) lock depends
+on where its authoritative data lives:
+
+- **native**-mapped and **unmapped** files are backend-authoritative
+  (the SQL columns/subtables, or the record blob, are the source of
+  truth), so `READU` takes the advisory lock and it arbitrates across
+  processes — covering the parent row and the association subtables.
+- **mirror**-mapped files keep the record blob authoritative and treat
+  the SQL columns/subtables as a derived projection, so `READU` uses the
+  process-local table only, exactly like an embedded file.
 
 A locking read (`READU`, `READVU`, `MATREADU`) may carry a **`LOCKED`**
 clause, which runs when another session already holds the record — the
