@@ -19,6 +19,32 @@ call; a crashed program cannot wedge the terminal. Both CSI and SS3
 (application cursor mode) encodings decode, so the same program works
 in every terminal.
 
+## Mouse clicks: MOUSE
+
+Enable click reporting with `@(-9)` and turn it back off with `@(-10)`
+(always disable before you leave the alternate screen). While it is on,
+a click arrives through `KEYIN()` as the token **`MOUSE`**; call
+`MOUSE()` to read the event that produced it:
+
+```
+PRINT @(-9):                             mouse on
+LOOP K = KEYIN() UNTIL K = "q" DO
+   IF K = "MOUSE" THEN
+      M = MOUSE()
+      COL = M<1,1> ; ROW = M<1,2>        1-based cell
+      BTN = M<1,3>                        LEFT MIDDLE RIGHT WHEELUP WHEELDOWN
+      EVT = M<1,4>                        DOWN (press) or UP (release)
+      IF BTN = "LEFT" AND EVT = "DOWN" THEN GOSUB CLICK
+   END
+REPEAT
+PRINT @(-10):                            mouse off
+```
+
+`MOUSE()` returns `col : @VM : row : @VM : button : @VM : event`, or `""`
+if no click has been seen yet. Coordinates are cells, matching `@(col,
+row)`, so a reported click maps straight back to a screen position. SGR
+extended reporting is used, so columns past 223 report correctly.
+
 ## Cursor addressing and screen codes: @()
 
 `PRINT @(col, row):"text":` positions and writes (0-based, classic).
@@ -31,6 +57,7 @@ Negative codes:
 | `@(-3)` / `@(-4)` | clear to end of screen / of line |
 | `@(-5)` / `@(-6)` | enter / leave the **alternate screen** |
 | `@(-7)` / `@(-8)` | hide / show the cursor |
+| `@(-9)` / `@(-10)` | enable / disable **mouse** click reporting |
 | `@(-11)`/`@(-12)` | blink on / off |
 | `@(-13)`/`@(-14)` | reverse on / off |
 | `@(-15)`/`@(-16)` | underline on / off |

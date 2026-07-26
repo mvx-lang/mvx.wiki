@@ -91,6 +91,7 @@ masked decimal (`OCONV(1234567,"MD2,$")` → `$12,345.67`), `MCU`,
 | | |
 |---|---|
 | `KEYIN({ms})` | one decoded keystroke; with ms, "" on timeout |
+| `MOUSE()` | last click as col : row : button : event — see the terminal chapter |
 | `@(col, row)` | cursor positioning string |
 | `@(-1..-18)` | screen codes — see the terminal chapter |
 | `COLOR(fg {, bg})` | colour codes — see the terminal chapter |
