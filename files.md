@@ -64,9 +64,12 @@ reads program metadata straight out of source docblocks.
 **`TRANS(file,keyattr,attr,control)`** is a computed item that follows a
 foreign key: it reads attribute `keyattr` of the record as a key into
 `file` and returns that record's attribute `attr` (`attr` 0 is the key
-itself). A missing target yields the empty string, or the key when
-`control` is `C`. So an `ORDERS` file that keeps a customer id can show and
-filter the customer's own fields:
+itself). A missing target yields the empty string (`control` `X`, the
+default), or the key when `control` is `C`. A **multivalued key** is
+translated element-wise — each value is looked up and the results are
+rejoined with value marks — so `TRANS` over a multivalued foreign key
+returns a multivalued result. So an `ORDERS` file that keeps a customer id
+can show and filter the customer's own fields:
 
 ```
 > LIST ORDERS PRODUCT CUSTNAME CUSTCITY WITH CUSTCITY = "Sydney"
