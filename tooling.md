@@ -37,14 +37,17 @@ auto-indent, snippets, and the `$mvx` problem matcher. The repo's
 with clickable errors. Files ending `.b`, or inside `BP/`, `*.BP/`,
 or `*_BP/` directories, open as MVX BASIC.
 
-## This book
+## These docs
 
-Markdown sources in `docs/src`, built with mdBook:
+This documentation is the project's [GitHub wiki](https://github.com/mvx-lang/mvx/wiki):
+one Markdown page per chapter, with `_Sidebar.md` driving the navigation.
+Edit pages on GitHub, or clone the wiki and push:
 
 ```sh
-mdbook build docs                  # HTML into build/docs
-mdbook serve docs                  # live-reload while writing
+git clone https://github.com/mvx-lang/mvx.wiki.git
 ```
 
-The same Markdown can feed pandoc for a typeset PDF when a print
-edition is wanted.
+The main repo checks the wiki out under `docs/` as a submodule (`git
+submodule update --init`), and a release tarball bundles a snapshot under
+`share/doc/mvx`. The same Markdown can feed pandoc for a typeset PDF, or
+mdBook for a static HTML site, when one is wanted.
