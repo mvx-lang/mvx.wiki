@@ -307,6 +307,57 @@ this: `current` when every mapped field still matches its dictionary item,
 brought back in line by rebuilding it — `DELETE-MAP` then `CREATE-MAP` —
 which drops and recreates the columns/child tables with the current types.
 
+## JSON
+
+The same dictionary/association projection renders a record as a **JSON
+document** — the shape a document (e.g. Mongo) backend would store. It is driven
+by a **mapping**: an ordinary MV string (an `@AM` list of
+`name<VM>attr<VM>conv<VM>type<VM>assoc` fields) that both the SQL mapping above
+and JSON share (one mapper). Single-valued attributes become scalar keys; each
+association becomes an **array of objects**, one per value position:
+
+```
+ORDERS "O1"  ->  {
+  "id": "O1",
+  "customer": "Acme Corp",
+  "items": [
+    { "product": "Widget", "qty": 2, "price": 9.99 },
+    { "product": "Gadget", "qty": 1, "price": 4.50 }
+  ]
+}
+```
+
+Keys are the mapped field names, lowercased. Conversions apply per value (OCONV
+out, ICONV in), so types round-trip: a `NUMERIC` field is an unquoted number, a
+`DATE`/`TIME` an ISO string, an empty value `null` (or `""` for text). Only
+mapped attributes are represented; a fully-mapped record round-trips losslessly.
+
+Build the mapping three ways — by hand, field-by-field with `MAPFIELD` (append
+with `SPEC<-1> =`; an empty type is derived from the conversion), or from a
+file's dictionary with `MAPSPEC`:
+
+```
+SPEC = ""
+SPEC<-1> = MAPFIELD("customer", 1)
+SPEC<-1> = MAPFIELD("product", 5, "", "TEXT", "items")
+SPEC<-1> = MAPFIELD("price", 7, "MD2", "", "items")     ;* type -> NUMERIC
+
+J   = JSONENCODE(REC, SPEC)         ;* record  -> JSON
+REC = JSONDECODE(INBOUND, SPEC)     ;* JSON    -> record (consume an API payload)
+```
+
+`MAPSPEC(file)` derives the mapping from the file's dictionary, so a program (or
+the `JSON file id` verb) renders straight from a mapped/dictionaried file:
+
+```
+> JSON ORDERS O1
+{"id":"O1","customer":"Acme Corp","items":[{"product":"Widget","qty":2, ...}]}
+```
+
+JSON is a build-time module: the runtime ships it by default, and
+`-DMVX_JSON=OFF` leaves it (and the `JSONENCODE`/`JSONDECODE` intrinsics) out.
+`MAPSPEC`/`MAPFIELD` and the mapper stay regardless.
+
 ## Record locks
 
 `READU` locks a record until `WRITE`, `DELETE`, or `RELEASE`

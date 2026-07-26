@@ -127,3 +127,27 @@ REC = CHANGE(OSREAD(PATH), LF, @AM)          text file -> record
 | `INDEXSELECT(fvar, item, value)` | form the select list from an index |
 | `COMPILE(mode, src, out)` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"` |
 | `DOCTAG(tag)` | *inside an I-type dictionary item*: extract "@tag value" from a record's comments |
+
+### Mapping and JSON
+
+A *mapping* says how a record's attributes and associations become structured
+fields; it is an ordinary MV string (an `@AM` list of
+`name<VM>attr<VM>conv<VM>type<VM>assoc` fields) — hand-buildable, built
+field-by-field with `MAPFIELD`, or derived from a file's dictionary with
+`MAPSPEC`. `JSONENCODE`/`JSONDECODE` are only built when the runtime is compiled
+with `MVX_JSON` (on by default).
+
+| | |
+|---|---|
+| `MAPFIELD(name, attr {, conv {, type {, assoc}}})` | one mapping field; append with `SPEC<-1> = MAPFIELD(...)`. Empty `type` is derived from `conv` (`MD`→NUMERIC, `D`→DATE, `MT`→TIME) |
+| `MAPSPEC(file)` | derive a mapping from `file`'s dictionary (every D-item → a field) |
+| `JSONENCODE(rec, mapping)` | the record as a JSON object: single attrs → keys, each association → an array of objects; NUMERIC unquoted, empty → `null`/`""` |
+| `JSONDECODE(json, mapping)` | the inverse — map JSON back to a record (mapped attributes only) |
+
+```
+SPEC = ""
+SPEC<-1> = MAPFIELD("customer", 1)
+SPEC<-1> = MAPFIELD("price", 7, "MD2", "", "items")   ;* type -> NUMERIC
+REC = JSONDECODE(INBOUND, SPEC)                         ;* consume JSON on the fly
+PRINT JSONENCODE(REC, MAPSPEC("ORDERS"))               ;* or map from a file's dict
+```
