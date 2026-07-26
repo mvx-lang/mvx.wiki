@@ -213,8 +213,10 @@ authenticates with the credentials in the connection profile
 
 The Postgres backend goes well beyond the minimal contract: mapped
 files push `WITH`/`BY`/`FIRST` queries down to SQL (see the mapping
-chapter), `CREATE-INDEX` builds native indexes, and **record locks are
-arbitrated across processes** — a `READU` takes a Postgres session-level
+chapter), `CREATE-INDEX` builds native indexes, `LISTF` on an account
+bound entirely to Postgres (`* @conn`) enumerates the schema's record
+tables (`DICT.<file>` and association child tables excluded), and
+**record locks are arbitrated across processes** — a `READU` takes a Postgres session-level
 *advisory* lock keyed by the file and record id, so a `READU` from one
 process blocks (or, with `LOCKED`, reports busy to) another process on
 the same PG-backed file, and the lock releases on `WRITE` / `RELEASE` or
