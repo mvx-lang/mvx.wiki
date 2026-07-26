@@ -177,8 +177,21 @@ columns to the record's own table and backfills every record, so the raw
 `rec` blob and the queryable columns sit side by side. A full backfill can be
 millions of records; add **`PROGRESS`** for a live `records / total (percent) at
 rate` indicator on stderr (silent otherwise — the count summary always prints).
-On a SQL backend the backfill is **batched in a transaction** (committing every
-few thousand rows), so it pays a handful of commits rather than one per record:
+Where the whole transform is expressible in the backend, the backfill runs
+**entirely server-side in a single statement** — no records cross the wire. On
+Postgres the mapped columns live on the record's own table, so this is one
+`UPDATE` over all rows, each column derived straight from the `rec` blob. It
+applies when every field is a plain-extraction or simple-cast column — text,
+date, or time — and there are no association child tables. Anything that needs a
+real conversion (an `MD`-masked decimal, `MCU`, a user conversion) or an
+association falls back to the per-record path below. The push-down is slightly
+stricter on malformed data: a value that will not fit its column aborts the
+build rather than being silently coerced.
+
+Otherwise the backfill streams each record through the runtime, **batched in a
+transaction** (committing every few thousand rows), so it pays a handful of
+commits rather than one per record. `PROGRESS` reports on this per-record path;
+the single-statement push-down has no intermediate steps to report:
 
 ```
 > BUILD-MAP CUST NAME CITY CREDIT
