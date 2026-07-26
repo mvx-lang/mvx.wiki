@@ -33,7 +33,7 @@ LOOP K = KEYIN() UNTIL K = "q" DO
       M = MOUSE()
       COL = M<1,1> ; ROW = M<1,2>        1-based cell
       BTN = M<1,3>                        LEFT MIDDLE RIGHT WHEELUP WHEELDOWN
-      EVT = M<1,4>                        DOWN (press) or UP (release)
+      EVT = M<1,4>                        DOWN (press), UP (release), DRAG
       IF BTN = "LEFT" AND EVT = "DOWN" THEN GOSUB CLICK
    END
 REPEAT
@@ -41,9 +41,11 @@ PRINT @(-10):                            mouse off
 ```
 
 `MOUSE()` returns `col : @VM : row : @VM : button : @VM : event`, or `""`
-if no click has been seen yet. Coordinates are cells, matching `@(col,
-row)`, so a reported click maps straight back to a screen position. SGR
-extended reporting is used, so columns past 223 report correctly.
+if no click has been seen yet. The event is `DOWN` (press), `UP`
+(release), or `DRAG` (motion while a button is held — so you can track a
+drag, not just a click). Coordinates are cells, matching `@(col, row)`,
+so a reported position maps straight back to the screen. SGR extended
+reporting is used, so columns past 223 report correctly.
 
 ## Cursor addressing and screen codes: @()
 
