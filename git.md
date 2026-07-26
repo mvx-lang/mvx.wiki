@@ -160,52 +160,61 @@ delivery by exporting each dictionary — `EXPORT DICT PARTS` writes
 `PARTS.DICT` — and declaring types in `FILES`; the data stays in the
 store. Packages are themselves account-shaped, so the same `BUILD`
 provisions a cloned package.
-## mvx-git — the drop-in git wrapper
+## mvx-git — record-git from the command line
 
-`GIT` (above) version-controls records *inside* a running account. For
-the outside — cloning, pulling, and switching branches of an account's
-git repository from the command line — the git package ships
-**`mvx-git`**, a small native command that wraps the real `git`.
+`GIT` (above) version-controls records from *inside* a running account.
+The git package also ships **`mvx-git`**, a native command that gives the
+same power from an ordinary shell — you can `alias git=mvx-git`.
 
-Every command is forwarded verbatim, so `mvx-git` is a complete git
-replacement — you can `alias git=mvx-git`. It adds two symmetric steps
-in a directory that is an MVX account (one carrying a `.mvx`
-descriptor):
-
-- after a command that changes the working tree (`clone`, `checkout`,
-  `switch`, `pull`, `merge`, `rebase`, `reset`, `restore`,
-  `cherry-pick`, `revert`, `stash`), it **rebuilds** the account from the
-  updated directory form into hash files;
-- before a `commit` or `add`, it **exports** the live hash files back to
-  the directory form so git records the legible version.
-
-Both directions run `mvx-convert-acct`. In an ordinary repository it
-does nothing extra and behaves precisely like git.
+In a **record-git account** — one that carries a `.recgit` repository, or
+where you run `mvx-git init` to create one — `mvx-git` drives the very
+same engine the `GIT` verb uses: it reads and writes the account's live
+hash-file records straight to and from git objects via libgit2. The
+working tree *is* the records, so there is no filesystem checkout, no
+`.git`, and **no legible export copy** — the records are the working
+tree, committed directly.
 
 ```sh
-mvx-git clone git@host:acct.git myacct   # git clone, then build hash files
 cd myacct
-mvx-git pull                              # git pull, then re-sync the account
-mvx-git checkout release-2            # switch branch, rebuild records
+mvx-git init                  # create the .recgit record repository
+mvx-git add CUST              # stage a file's records (mvx-git add CUST.DICT for its dict)
+mvx-git status                # A/M/D per record, versus HEAD and the index
+mvx-git commit -m "initial"
+mvx-git log
+mvx-git diff CUST             # line diff of unstaged record changes
+mvx-git restore CUST          # revert records to HEAD
+mvx-git branch site           # branch / checkout / merge / cherry-pick for delivery
+mvx-git checkout site
+mvx-git show CUST C1          # the committed content of one record
 ```
 
-**Clone provisions a new account.** A clone lands in a fresh directory,
-so mvx-git treats it specially:
+`add -A` stages every on-disk directory file; name LMDB-backed files
+explicitly. Records map to the git path `<file>/<id>` and attribute marks
+become newlines, so ordinary git tooling can read the `.recgit` history.
 
-- if the cloned repo carries a `.mvx` descriptor it *is* an account —
-  mvx-git rebuilds it automatically;
-- if it does not, and stdin is a terminal, mvx-git asks
-  *"Directory … is not an MVX account. Create one here? (y/N)"* —
-  defaulting to no. On yes it runs mvx-convert-acct (which writes a `.mvx`
-  and a `VOC` and catalogs any `BP`); declining leaves an ordinary
-  checkout.
+**Everything else is real git.** Any command the engine does not
+implement, and *any* command run outside a record-git account, is
+forwarded verbatim to `git` — so `mvx-git` is still a drop-in git in a
+normal repository, and a legible account tracked by ordinary git behaves
+normally.
 
-Set `MVXGIT_CREATE=1` to answer yes without prompting (for scripts and
-the coming package installer); with no terminal and no override,
-mvx-git never prompts and never creates an account.
+**Clone and adoption.** `mvx-git clone` forwards to `git clone`; if the
+clone carries a `.mvx` descriptor it is adopted into a live account by
+`mvx-convert-acct` (which builds the hash files from the checked-out
+directory form). `mvx-convert-acct` is needed *only* for this — turning a
+plain-git checkout into a working account — never on `mvx-git`'s own
+add/commit/checkout.
 
-`mvx-git` changes no MVX internals — it only orchestrates the real
-`git` and `mvx-convert-acct`. It is built by the git
-package's `build-native.sh` into `packages/git/bin/`, which `mkpkg.sh`
-links onto the dev `PATH` (`build/bin`); the real git is found on
-`PATH`, the MVX shell as `$MVX` or `mvx` on `PATH`.
+```sh
+mvx-git clone git@host:acct.git myacct   # git clone, then build the account
+```
+
+If the cloned directory is not an account and stdin is a terminal,
+`mvx-git` asks whether to create one (default no); `MVXGIT_CREATE=1`
+answers yes for scripts. With no terminal and no override it never
+prompts.
+
+`mvx-git` compiles the record-git engine in and links the runtime and
+libgit2; it is built by the git package's `build-native.sh` into
+`packages/git/bin/`, which `mkpkg.sh` links onto the dev `PATH`
+(`build/bin`). The real git is found on `PATH`.
