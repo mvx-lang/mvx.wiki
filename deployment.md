@@ -211,12 +211,15 @@ built only where **libpq** is present (it is skipped otherwise), and it
 authenticates with the credentials in the connection profile
 (`.mvx-private`), never in committed config.
 
-This first cut implements the minimal storage contract. **Secondary
-indexes** are not yet native (queries scan; `CREATE-INDEX` on a Postgres
-file is unsupported for now), and the backend does **not** arbitrate
-record locks between processes (the process-local lock table applies) —
-both are tracked as follow-ups. For cross-process coordination today,
-use the `mvx-lmdbd` daemon.
+The Postgres backend goes well beyond the minimal contract: mapped
+files push `WITH`/`BY`/`FIRST` queries down to SQL (see the mapping
+chapter), `CREATE-INDEX` builds native indexes, and **record locks are
+arbitrated across processes** — a `READU` takes a Postgres session-level
+*advisory* lock keyed by the file and record id, so a `READU` from one
+process blocks (or, with `LOCKED`, reports busy to) another process on
+the same PG-backed file, and the lock releases on `WRITE` / `RELEASE` or
+when the holding session ends. No extra tables or configuration: the
+advisory locks live in Postgres itself.
 
 ## Credentials and secrets (`.mvx-private`)
 

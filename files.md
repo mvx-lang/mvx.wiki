@@ -307,9 +307,13 @@ which drops and recreates the columns/child tables with the current types.
 ## Record locks
 
 `READU` locks a record until `WRITE`, `DELETE`, or `RELEASE`
-(`WRITEU` writes while keeping the lock). Locks are per session. With
-the daemon, the daemon is the lock authority and locks are leased to
-the connection: a client that dies loses its locks immediately.
+(`WRITEU` writes while keeping the lock). Locks are per session. When a
+backend arbitrates between sessions — the `mvx-lmdbd` daemon, or a
+Postgres file (via session-level advisory locks) — the lock is held in
+the backend, so it is honoured across processes and released when the
+holding session ends. A purely local (embedded LMDB / directory) file
+uses the process-local lock table, which coordinates only within one
+process.
 
 A locking read (`READU`, `READVU`, `MATREADU`) may carry a **`LOCKED`**
 clause, which runs when another session already holds the record — the
@@ -326,9 +330,10 @@ END
 ```
 
 Without a `LOCKED` clause a locking read blocks until the holder
-releases (classic `READU`). `LOCKED` only fires against the daemon, the
-cross-session lock authority; a purely local file has no other session
-to contend with, so the clause is inert there.
+releases (classic `READU`). `LOCKED` fires against any backend that
+arbitrates between sessions — the daemon or a Postgres file; a purely
+local file has no other session to contend with, so the clause is inert
+there.
 
 ## ON ERROR
 
