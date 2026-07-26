@@ -166,17 +166,24 @@ provisions a cloned package.
 The git package also ships **`mvx-git`**, a native command that gives the
 same power from an ordinary shell — you can `alias git=mvx-git`.
 
-In a **record-git account** — one that carries a `.recgit` repository, or
-where you run `mvx-git init` to create one — `mvx-git` drives the very
-same engine the `GIT` verb uses: it reads and writes the account's live
-hash-file records straight to and from git objects via libgit2. The
-working tree *is* the records, so there is no filesystem checkout, no
-`.git`, and **no legible export copy** — the records are the working
-tree, committed directly.
+In an **account with its own git repository** — a directory carrying a
+`.mvx` descriptor and a `.git`, or where you run `mvx-git init` to create
+one — `mvx-git` drives the very same engine the `GIT` verb uses: it reads
+and writes the account's live hash-file records straight to and from git
+objects via libgit2. The working tree *is* the records, so there is **no
+legible export copy** — the records are committed directly.
+
+The store is the account's ordinary `.git`, so a host like GitHub and any
+git tooling read it as a normal repository (records tracked at
+`<file>/<id>`, attribute marks as newlines for line-oriented diffs). A
+plain `git clone`/`checkout` materialises the records as *files* —
+"incorrectly", since the real working tree is the live records — but the
+committed `.mvx` marks the result as an account, so `mvx-git clone` (or
+`mvx-convert-acct`) rebuilds it into a working account.
 
 ```sh
 cd myacct
-mvx-git init                  # create the .recgit record repository
+mvx-git init                  # create the account's .git
 mvx-git add CUST              # stage a file's records (mvx-git add CUST.DICT for its dict)
 mvx-git status                # A/M/D per record, versus HEAD and the index
 mvx-git commit -m "initial"
@@ -189,14 +196,18 @@ mvx-git show CUST C1          # the committed content of one record
 ```
 
 `add -A` stages every on-disk directory file; name LMDB-backed files
-explicitly. Records map to the git path `<file>/<id>` and attribute marks
-become newlines, so ordinary git tooling can read the `.recgit` history.
+explicitly.
+
+**Subdirectory accounts.** An account can live *inside* a larger repo (a
+`.mvx` but no `.git` of its own) — the bundled `demo` account inside the
+mvx-lang repo is one. mvx-git sees the `.mvx`, but since the account has
+no repository of its own it forwards to the enclosing repo and never
+creates a nested `.git`; after cloning that repo, rebuild the account on
+disk with `mvx-convert-acct` (or clone it directly with `mvx-git`).
 
 **Everything else is real git.** Any command the engine does not
-implement, and *any* command run outside a record-git account, is
-forwarded verbatim to `git` — so `mvx-git` is still a drop-in git in a
-normal repository, and a legible account tracked by ordinary git behaves
-normally.
+implement, and *any* command run outside an account with its own `.git`,
+is forwarded verbatim to `git` — so `mvx-git` is still a drop-in git.
 
 **Clone and adoption.** `mvx-git clone` forwards to `git clone`; if the
 clone carries a `.mvx` descriptor it is adopted into a live account by
