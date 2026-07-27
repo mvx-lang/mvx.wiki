@@ -106,6 +106,16 @@ target, `#`, control `C` — falls back to the per-record lookup, so the result
 is never wrong. (For a networked key-value target the equivalent optimisation
 is a batched multi-get rather than a join.)
 
+**Sorting** by a `TRANS` item pushes down too: `SORT ORDERS PRODUCT CITY BY
+CITY FIRST 10` orders by the looked-up value in one co-located query rather
+than translating every record and sorting in the verb. A `string_agg` over
+the key unnested on `@VM` rebuilds the reference exactly for a multivalued
+key (each element translated, rejoined in key order, a miss → the empty
+string), ordered `COLLATE "C"` to match MV's byte sort with the id breaking
+ties, and `FIRST n` becomes a server-side `LIMIT`. This covers text order
+with control `X`/`C`; a numeric `BY`, or a non-co-located target, sorts the
+per-record reference in the verb.
+
 `LIST` and `SELECT` drive columns, filters (`WITH`), and ordering
 (`BY` — numeric when the item's format is right-justified) entirely
 from the dictionary.
