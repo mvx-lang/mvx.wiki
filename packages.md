@@ -105,6 +105,24 @@ with `LINK-PKG` (the compiler reads that account's linked `PACKAGES`). The JSON
 codec is the reference: `packages/json` provides `JSONENCODE`/`JSONDECODE` as a
 native extension while the mapping engine stays in the core runtime.
 
+## The http package
+
+`packages/http` is a native extension (like json) that adds an HTTP client to
+the language. It is installed by default (`MVX_PACKAGES` defaults to
+`json;http`), so the functions are always available:
+
+```
+X = HTTPGET(url)               ;* GET url -> the response body on a 2xx status,
+                               ;* "" on a non-2xx status or a connection error
+S = HTTPGETFILE(url, path)     ;* GET url, writing a 2xx body to `path`;
+                               ;* returns the HTTP status (-1 connect, -2 write)
+```
+
+Plain HTTP/1.1 over POSIX sockets — no external dependency — with chunked
+transfer decoding. HTTPS is a follow-up. `HTTPGET` composes with `JSONDECODE`
+for JSON APIs, and the pair is the transport the MV package manager uses to
+reach a registry and pull release tarballs.
+
 ## Subroutine libraries
 
 `CATALOG BP MYSUB` for a `SUBROUTINE` source builds `LIB/MYSUB` in
