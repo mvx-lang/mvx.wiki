@@ -6,6 +6,7 @@
 |---|---|
 | `LEN(s)` | length |
 | `TRIM(s)` | strip leading/trailing blanks, squeeze runs |
+| `TRIM(s, c[, opt])` | trim character `c`; `opt` = `L`/`T`/`B`/`A`/`R` (default `R`, both ends + squeeze) |
 | `STR(s, n)` | s repeated n times |
 | `SPACE(n)` | n spaces |
 | `CHAR(n)` / `SEQ(s)` | code to character and back |
