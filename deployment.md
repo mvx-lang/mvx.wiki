@@ -245,11 +245,39 @@ and bind through it:
 connection instead of `@name`); credentials come from the connection
 profile (`.mvx-private`), never committed config. The driver is built
 only where **libmongoc** (the mongo-c-driver, v1 or v2) is present, and
-is skipped otherwise. This first cut implements the **minimal contract** —
-create / read / write / delete, whole-file scan, and `LISTF` — so
-`LIST` / `SELECT` / `SORT` / `COUNT` work (filters and sorts evaluate in
-the verb by scanning). Relational mapping, query push-down, native
-indexes, and cross-process locks are follow-ups (#61).
+is skipped otherwise.
+
+### Relational mapping, indexes, and push-down
+
+`CREATE-MAP` (see [Relational mapping](files.md#relational-mapping)) works
+against Mongo in **mirror mode**: the record blob stays authoritative, and
+each mapped dictionary column is projected onto the document as a **native
+BSON field** — scalar columns as top-level fields, and an association as an
+**embedded array of sub-documents** (the natural Mongo shape). Given a
+`MORD` file mapped on `NAME`, `STATE`, `PRICE`, and an association `LINES`
+(`PRODUCT`, `QTY`), a record stores as:
+
+```
+{ _id: "O1", rec: <blob>,
+  NAME: "Widget", STATE: "NSW", PRICE: 9.99,
+  LINES: [ { PRODUCT: "A", QTY: 2 }, { PRODUCT: "B", QTY: 3 } ] }
+```
+
+NUMERIC columns store as BSON numbers (so they sort, sum, and display as
+numbers). With the projection in place:
+
+- an equality **`WITH`** filter (`= ` / `#`) on a mapped column and a
+  filtered **`COUNT`** run **server-side** (`$in`/`$nin`, so the record need
+  not stream to the verb);
+- **`CREATE-INDEX`** on a mapped column builds a real Mongo index
+  (`createIndexes`), and indexed lookups read from it.
+
+The `rec` blob is updated in place (`$set`) rather than replaced, so mapped
+fields survive a write that did not change them. Still evaluated in the verb
+by scanning (client-side): native read-back (mirror mode only), `SUM` /
+`BY` / multi-condition push-down, raw-attribute filters (Mongo cannot split
+the blob server-side), `TRANS()` joins, `DESCRIBE`, and cross-process
+locks — see #62.
 
 ## Credentials and secrets (`.mvx-private`)
 
