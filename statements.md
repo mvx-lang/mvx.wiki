@@ -70,6 +70,7 @@ Terminal echo for `INPUT` (password entry).
 EQUATE name TO expr
 EQUATE name LITERALLY expr      (LIT is accepted for LITERALLY)
 ```
+`EQU` is accepted as a short spelling of `EQUATE`.
 A compile-time constant: every later use of `name` in expression context
 expands to `expr` — so `EQUATE AM TO CHAR(254)` then `X<1> = AM` needs no
 runtime lookup, and a numeric equate stays eligible for specialisation
