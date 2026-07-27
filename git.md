@@ -198,6 +198,14 @@ mvx-git show CUST C1          # the committed content of one record
 `add -A` stages every on-disk directory file; name LMDB-backed files
 explicitly.
 
+**Submodules.** An account can carry a git submodule — for example a `docs`
+directory pointing at the repository's wiki. Add it with plain
+`mvx-git submodule add <url> docs` (this forwards to git, which clones it and
+writes `.gitmodules`); `mvx-git add -A` then stages it as a **gitlink** (its
+current commit), not by flattening the submodule's files into records, and a
+clone restores it like any submodule. `status` treats the gitlink as one
+entry, not a directory file.
+
 **Subdirectory accounts.** An account can live *inside* a larger repo (a
 `.mvx` but no `.git` of its own) — the bundled `demo` account inside the
 mvx-lang repo is one. mvx-git sees the `.mvx`, but since the account has
