@@ -115,9 +115,13 @@ GOTO label      GO TO label      GOSUB label ... RETURN
 ON expr GOTO  l1, l2, ...        computed jump to the expr-th label
 ON expr GOSUB l1, l2, ...        computed GOSUB to the expr-th label
 ```
-Labels are numbers at the start of a line. GOSUBs nest to depth 1024.
-For `ON`, `expr` selects a target 1-based; a value outside `1..n` falls
-through to the next statement.
+A label is either a **number** at the start of a line (`100 …`) or a **name
+followed by a colon** (`RETRY:`) — the same as the modern MV dialects. A named
+label may stand alone or precede a statement on the same line (`DONE: PRINT X`),
+and `GOTO`/`GOSUB`/`ON` accept either form. Label names and variable names are
+separate, so `SAVE:` (a label) and `SAVE` (a variable) can coexist. GOSUBs nest
+to depth 1024. For `ON`, `expr` selects a target 1-based; a value outside
+`1..n` falls through to the next statement.
 
 ### IF
 ```
