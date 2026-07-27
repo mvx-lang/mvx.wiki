@@ -227,6 +227,30 @@ authoritative data); a mirror-mapped file, whose SQL is only a derived
 projection of an authoritative record blob, uses the process-local lock
 table instead.
 
+## MongoDB
+
+A file can also live on MongoDB. Each account/namespace is a
+**database**; each file is a **collection**; and each record is a document
+`{ _id: <id>, rec: <blob> }` with both fields BinData, so records
+round-trip byte-exact — value marks and all. Define a `mongo` connection
+and bind through it:
+
+```
+> SET-CONNECTION mongomain driver=mongo address=db:27017 namespace=sales user=app password=<pw>
+> CREATE-FILE ORDERS USING @mongomain
+> LIST ORDERS NAME PRICE
+```
+
+`address` is `host:port` (or set a full `mongodb://…` URI as the
+connection instead of `@name`); credentials come from the connection
+profile (`.mvx-private`), never committed config. The driver is built
+only where **libmongoc** (the mongo-c-driver, v1 or v2) is present, and
+is skipped otherwise. This first cut implements the **minimal contract** —
+create / read / write / delete, whole-file scan, and `LISTF` — so
+`LIST` / `SELECT` / `SORT` / `COUNT` work (filters and sorts evaluate in
+the verb by scanning). Relational mapping, query push-down, native
+indexes, and cross-process locks are follow-ups (#61).
+
 ## Credentials and secrets (`.mvx-private`)
 
 Backends that authenticate — a networked-LMDB namespace token, a Postgres
