@@ -78,6 +78,21 @@ can show and filter the customer's own fields:
 where `CUSTNAME` is `TRANS(CUSTOMERS,1,1,X)`. The same lookup is available to
 programs as the `TRANS(file,key,attr,control)` / `XLATE(...)` function.
 
+**Nested TRANS.** `attr` may also **name a dictionary item** of the target
+file instead of a numeric attribute. The named item is evaluated through the
+target's dictionary, so if it is itself an I-type the lookup **chains**:
+
+```
+NORD.CUSTREGION = TRANS(NCUST,1,REGIONNAME,X)   ← order → customer
+NCUST.REGIONNAME = TRANS(NREGION,2,1,X)          ← customer → region
+```
+
+so `LIST NORD CUSTREGION` resolves each order to its customer's region in two
+hops. A numeric `attr` keeps the classic raw-attribute behaviour, so this is
+purely additive (a documented MVX extension — see DECISIONS.md); a depth cap
+stops a self-referential dictionary from looping. I-type evaluation lives in
+the runtime (`IEVAL(rec, ispec)`), shared by `TRANS` and the query verbs.
+
 Per record this is a foreign-key lookup — read the source's key, read the
 target row. On its own that is the N+1 problem: a lookup for every source
 record. So when the source and target files are **co-located on the same SQL
