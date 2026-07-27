@@ -22,7 +22,11 @@ directory driver, otherwise LMDB (local, or daemon-backed if the file
 is bound — see Deployment). Creation is explicit — `OPEN` of a
 nonexistent file takes the ELSE branch; `CREATE-FILE name {DIR |
 USING driver {conn}}` chooses the backend once, and makes the dictionary at the
-same time.
+same time. It also registers the file in the account's `VOC` as a file pointer
+— the classic `F` item (attr 1 `F`, attr 2 the data location, attr 3 the
+dictionary) — so every file is both self-describing (its dictionary carries
+`%FILE%`) and discoverable (listed in the `VOC`); `DELETE-FILE` removes the
+pointer again.
 
 ## Dictionaries
 
