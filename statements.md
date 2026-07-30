@@ -151,6 +151,11 @@ WHILE cond DO                or UNTIL cond DO
 REPEAT
 ```
 
+The test may sit on the same line as `LOOP` — `LOOP WHILE cond DO … REPEAT`
+(and `LOOP UNTIL cond DO …`) — the classic Pick/R83 compact form, equivalent
+to putting `WHILE`/`UNTIL` on the next line with no pre-condition body. `DO` is
+optional.
+
 ### LOCATE
 ```
 LOCATE(item, dynarray{, attr#{, value#}}; setting {; order}) THEN/ELSE
