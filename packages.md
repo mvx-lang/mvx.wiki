@@ -18,6 +18,18 @@ Build with `scripts/mkpkg.sh mypkg` — main programs compile into
 `CATALOG/`, and all `SUBROUTINE` sources bundle into one shared
 library `LIB/lib<name>` (one `dlopen`, one artifact).
 
+For a pure-BASIC package the `BUILD-PKG <dir>` verb builds it natively —
+compiling `BP/` through the runtime `COMPILE` primitive (no shell, no
+`mkpkg` on `PATH`), so an installer can build a downloaded package with
+only developer privilege, not the unrestricted tier a shell-out needs.
+It compiles each `SUBROUTINE` into its own `LIB/<name>` library (the
+`CALL` resolver loads every library in `LIB/`) and each main into
+`CATALOG/<name>`; the package's shipped `VOC/` is left untouched. A
+package with a native (C) extension — a `NATIVE` manifest or
+`build-native.sh` — needs a compiler, so `BUILD-PKG` reports
+`BUILD-PKG-NATIVE` and defers to `mkpkg`; `*.BP` fallback source
+directories are likewise `mkpkg`-only.
+
 ## Linking
 
 ```
