@@ -37,8 +37,15 @@ extension package (below) is inherently `mvx`-only. `LINK-PKG` links the whole
 dependency closure — satisfying each dependency against already
 linked packages, then a directory of that name beside the requiring
 package, then `$MVXPKGPATH` — and refuses cleanly when one cannot be
-found. `UNLINK-PKG` refuses while another linked package depends on
-the target.
+found. A dependency name prefixed `?` is **optional**: it is still
+linked when it resolves (so the full package overrides), but its
+absence is not an error — the requiring package ships a fallback under
+the same names, so it runs standalone with no package manager present.
+For example `git` depends on `?cmd` and bundles a copy of `cmd` in
+`CMD.BP` (compiled into `libgit`); a plain clone → `mkpkg` → `LINK-PKG`
+of `git` works with no `cmd` package installed, and picks up the full
+`cmd` automatically once it is. `UNLINK-PKG` refuses while another
+linked package depends on the target.
 
 Linked packages join verb resolution (after the local VOC, before the
 system account) and their `LIB/` joins `CALL` resolution. Package
