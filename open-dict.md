@@ -138,6 +138,11 @@ local verb binaries.
    `mv_git`-callable), both directions, over a whole `.DICT`.
 2. `%FILE%` DIR/hash normalization at the git boundary + the `hash =` default on
    checkout (#73 foundation).
-3. `.mvx` ⇄ `.mv-account` conversion.
+3. ~~`.mvx` ⇄ `.mv-account` conversion.~~ **Done** (mvx#73): a real conversion,
+   not a rename — the portable form carries identity + `openaccount`/`hash` and
+   drops MVX-local `permit`/`deny` policy (re-seeded locally, never in git);
+   checkout rebuilds a minimal native `.mvx`; status/diff compare in open-space
+   so a local policy edit is invisible to git. One schema, shared with udt-git
+   via `mv_git_desc_open`.
 4. Open VOC/MD translation (portable entries) + master-dictionary-first rebuild.
 5. `udt-git`: the UniData ⇄ open converter.
