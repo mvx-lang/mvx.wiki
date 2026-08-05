@@ -9,6 +9,7 @@
 - [Files, Dictionaries and Indexes](files)
 - [Full-Screen Terminal Programming](terminal)
 - [Version Control](git)
+  - [Open Dict & Account Interchange](open-dict)
 - [Packages](packages)
 - [Deployment and the Daemon](deployment)
 - [Containers](containers)
