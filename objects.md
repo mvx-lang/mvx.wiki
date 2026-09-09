@@ -9,9 +9,11 @@ grammar.
 Status: **theory**. Nothing here is built and nothing is scheduled;
 [#195](https://github.com/mvx-lang/mvx/issues/195) tracks the question, not any
 work. There are no measurements — the substitute credential is that every claim
-about MVX cites a file and line, and each was checked before it was written. The
-OpenQM syntax below is described in shape only, because its reference could not
-be reached.
+cites a source and each was checked before it was written. MVX claims cite a
+file in this tree; OpenQM claims cite its GPL source
+([ScarletDME](https://github.com/geneb/ScarletDME), GPL-2.0, the maintained fork
+of the Ladybridge release), because its published documentation was unreachable
+and second-hand descriptions of it turned out to be wrong in ways that mattered.
 
 ---
 
@@ -72,21 +74,41 @@ numbers that nothing checks.
 
 ### 2.2 OpenQM: the class as a module
 
-OpenQM is the one MV platform that took the other path. A `CLASS` statement
-introduces a class *module* — itself a QMBasic program — holding persistent data
-items alongside public subroutines and functions, instantiated through an
-`OBJECT()` function, with `PUBLIC` and `PRIVATE` members.
+OpenQM is the one MV platform that took the other path, and it went further than
+is generally reported. Read out of its GPL source — the compiler `GPL.BP/BCOMP`
+and the tokeniser `gplsrc/op_str3.c` — the model is:
 
-*The OpenQM documentation was unreachable when this was written, so the above is
-shape, not quotation. Nothing here should be read as valid QMBasic.*
+```
+CLASS name [MAX.ARGS n] [INHERITS class1, class2, ...]
+```
+
+- A `CLASS` is a **compilation unit**, a peer of `PROGRAM`, `SUBROUTINE` and
+  `FUNCTION`, and must appear before any executable statement.
+- Members are declared `PUBLIC` (`FUNCTION`, `SUB` or `SUBROUTINE`) or
+  `PRIVATE`.
+- **`GET` and `SET` give properties**, and are the same mechanism: the compiler
+  treats `GET` as a public function and `SET` as a public subroutine. So
+  `ORD->TOTAL` can be a call rather than a slot, and the pair reads and writes
+  it.
+- **`CREATE.OBJECT` is the constructor**, and must be a `PUBLIC SUBROUTINE`.
+- **`ME`** is the self-reference, compiled to its own opcode.
+- Instantiation is the function `OBJECT(name, args...)`.
+- Member access is **`->`** — tokenised as `TKN_OBJREF` from `-` followed by
+  `>`.
+- **`INHERITS` takes a list**, so inheritance is multiple. It is implemented by
+  giving each inherited class a private variable of its own name inside the
+  instance — delegation, not a vtable.
 
 Its merits are real and worth taking seriously:
 
 - **It reuses machinery MV already has.** The class *is* a program, so
   cataloguing, source control and the debugger keep working unchanged.
-- **`PUBLIC`/`PRIVATE` is the boundary `COMMON` never had.**
+- **`PUBLIC` is the boundary `COMMON` never had.**
 - **Instantiation is a function**, so making an object is an expression and
   needs no new statement. That is an elegant choice and worth stealing outright.
+- **`GET`/`SET` is the answer to attribute numbers leaking** — the second
+  failure in §1. A caller says `ORD->TOTAL` and never learns which attribute
+  that is, or whether it is stored at all.
 
 Its costs:
 
@@ -121,20 +143,26 @@ Neither platform offers both. That combination is the whole proposal.
 
 One order per process, and any program may write `LINES`.
 
-**(b) OpenQM's shape.** Illustrative only — see the caveat in §2.2.
+**(b) OpenQM.** Shapes taken from its GPL source; see §2.2.
 
 ```
       CLASS ORDER
-         PRIVATE LINES
-         PUBLIC TOTAL
-         PUBLIC SUBROUTINE ADD(PROD, QTY, PRICE)
-            ...
-         END SUBROUTINE
-      END CLASS
+      LINES = ''
+      PUBLIC SUBROUTINE CREATE.OBJECT
+         LINES = ''
+      END
+      PUBLIC SUBROUTINE ADD(PROD, QTY, PRICE)
+         LINES<-1> = PROD : @VM : QTY : @VM : PRICE
+      END
+      GET TOTAL
+         ...
+      END
 ```
 
-Instances, and a boundary. But the object is a program, so it cannot be written
-to a file.
+used as `ORD = OBJECT('ORDER')` then `ORD->ADD(...)` and `ORD->TOTAL`.
+
+Instances, a boundary, and properties that hide their own storage. But the
+object is a running program, so it cannot be written to a file.
 
 **(c) What this note proposes.** Detailed in §3.
 
@@ -183,6 +211,13 @@ which is *exactly* the argument `DECISIONS.md` already accepted for `/* */` and
 > both are impossible token sequences in valid classic code (after `/` the
 > grammar requires an operand), so there is no ambiguity
 
+`->` was arrived at here by elimination, from MVX's own lexer, before OpenQM's
+source could be read. OpenQM tokenises the same two characters into
+`TKN_OBJREF` (`gplsrc/op_str3.c`). Two dialects reaching the same operator
+independently is weak evidence for much, but it is at least not a borrowed
+convention: the constraint that produced it — after `-` the classic grammar
+requires an operand — is the same in both languages.
+
 The three tests, discharged:
 
 - **Unambiguous** — shown above.
@@ -224,6 +259,18 @@ and at the call site:
 `NEW` is a function, following OpenQM's good idea — instantiation is an
 expression, and no new statement is needed. That last line is the point of the
 whole design: the object is a value, so it goes to disk like any other.
+
+**One open choice, and OpenQM has the better answer.** `PUBLIC TOTAL` above is a
+slot: the caller reads a stored value. OpenQM would make it a `GET` routine, so
+`ORD->TOTAL` is a *call* and the class decides whether the number is stored,
+derived, or read from somewhere else entirely. That directly answers the second
+failure in §1 — the caller never learns an attribute number, because there may
+not be one.
+
+The cost is that every property access becomes a dispatch, which on this design
+means a `mvx_call_var` through the catalog (§4.2) rather than a subscript into a
+dynamic array. Whether that is worth it is not settled here. It is the first
+thing to decide if this note ever becomes a proposal.
 
 ---
 
@@ -403,10 +450,22 @@ visible to a debugger, or the feature ships blind.
 
 ## 7. Deliberately not proposed
 
-**Inheritance** — forces a real vtable and a linker-visible class graph, and
-MV's reuse mechanism is the catalog. **Interfaces**, **generics**, **operator
-overloading**, **exceptions**, **static members** — each buys less than it costs
-in a language with no type declarations.
+**Inheritance.** An earlier draft of this note rejected it on the grounds that
+it forces a vtable and a linker-visible class graph. **OpenQM's source shows
+that is false**, and the correction is worth recording: `INHERITS` takes a list,
+and it is implemented by giving each inherited class a private variable of its
+own name inside the instance. That is delegation, and it needs no vtable at all.
+
+So the honest reason is narrower. Delegation is already available without
+language support — a member holding another object, and a method that forwards —
+and MV's reuse mechanism is the catalog. Multiple inheritance would buy the
+forwarding boilerplate and a name-resolution order to argue about. That is not
+nothing, but it is a second decision, and it should not ride along inside the
+first one.
+
+**Interfaces**, **generics**, **operator overloading**, **exceptions**,
+**static members** — each buys less than it costs in a language with no type
+declarations.
 
 A design admitting all of these is not a Pick BASIC extension. It is a different
 language wearing Pick's syntax.
