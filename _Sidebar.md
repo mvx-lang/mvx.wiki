@@ -5,6 +5,7 @@
 - [The MVX BASIC Language](language)
   - [Statements](statements)
   - [Intrinsic Functions](intrinsics)
+  - [Classes and Objects (theory)](objects)
 - [TCL and Verbs](tcl)
 - [Files, Dictionaries and Indexes](files)
 - [Full-Screen Terminal Programming](terminal)
