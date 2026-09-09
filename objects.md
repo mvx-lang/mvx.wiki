@@ -1,4 +1,4 @@
-# Classes and objects — naming the thing MV already builds by hand (theory)
+# Classes and objects — naming the thing MV already builds by hand (theory, #195)
 
 A design note on what classes would mean in Pick BASIC. A catalogued
 subroutine, a named `COMMON` block and a dynamic array are already an object:
@@ -6,11 +6,12 @@ behaviour, state, and a serialised form. What they are not is *instances*, and
 nothing enforces the boundary. This asks what it would cost to say so in the
 grammar.
 
-Status: **theory**. Nothing here is built, no issue is open, and nothing is
-scheduled. There are no measurements — the substitute credential is that every
-claim about MVX cites a file and line, and each was checked before it was
-written. The OpenQM syntax below is described in shape only, because its
-reference could not be reached.
+Status: **theory**. Nothing here is built and nothing is scheduled;
+[#195](https://github.com/mvx-lang/mvx/issues/195) tracks the question, not any
+work. There are no measurements — the substitute credential is that every claim
+about MVX cites a file and line, and each was checked before it was written. The
+OpenQM syntax below is described in shape only, because its reference could not
+be reached.
 
 ---
 
