@@ -33,9 +33,22 @@ It writes:
 
 | path | contents |
 |---|---|
-| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-lmdbd`, `mvx-convert-acct` |
+| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-lmdbd`, `mvx-convert-acct`, `mvx-git` |
 | `<prefix>/lib` | `libmvxrt`, the storage drivers, `mvx_crt.o` |
-| `<prefix>/share/mvx/system` | the standard verbs and master VOC |
+| `<prefix>/share/mvx/system` | the standard verbs and master VOC, plus the bundled packages |
+
+**Packages come with it.** The install also downloads the published
+**MVPKG** (the package manager) and the **git** package: their verbs and
+libraries go into the system account, their commands into `<prefix>/bin`. So
+`GIT` works at the TCL prompt, `mvx-git` works at the shell, and MVPKG is there
+to install anything else. They are downloaded already built, at versions pinned
+in the build, and each is checked against the checksum published beside it.
+
+`-DMVX_BUNDLED_PACKAGES=""` turns that off; the default is `git`.
+
+These packages publish a Linux x86-64 build only. Installing anywhere else —
+macOS, say — prints a warning naming the package and the URL it tried, and
+carries on: the toolchain installs, without them.
 
 The standard verbs are re-cataloged with the installed compiler as part
 of the install, so their runtime paths point at `<prefix>/lib`. Put

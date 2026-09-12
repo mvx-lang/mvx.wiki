@@ -233,7 +233,15 @@ If the cloned directory is not an account and stdin is a terminal,
 answers yes for scripts. With no terminal and no override it never
 prompts.
 
-`mvx-git` compiles the record-git engine in and links the runtime and
-libgit2; it is built by the git package's `build-native.sh` into
-`packages/git/bin/`, which `mkpkg.sh` links onto the dev `PATH`
-(`build/bin`). The real git is found on `PATH`.
+`mvx-git` compiles the record-git engine in and links the runtime and libgit2.
+The real git is found on `PATH`.
+
+**Where it comes from.** mv_git is its own repository and its own released
+package, not part of the mvx tree. `cmake --install` downloads the published
+package and installs `mvx-git` into `<prefix>/bin` and the `GIT` verb into the
+system account, so an installed toolchain has both — see
+[Getting Started](getting-started). MVPKG installs or upgrades it afterwards.
+
+Building it yourself instead: the package's `build-native.sh` produces
+`bin/mvx-git`, and `mkpkg.sh` links a package's `bin/` onto the dev `PATH`
+(`build/bin`).

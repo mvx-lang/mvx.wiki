@@ -77,7 +77,7 @@ CALL CMD.RUN
 
 `CMD.RUN` parses the sentence, dispatches to the handler subroutine
 (via the indirect `CALL @VAR`), and generates help for `help`,
-no-argument, and unknown-command cases. `packages/git` is the
+no-argument, and unknown-command cases. The **git** package is the
 reference consumer — a `GIT` verb with subcommands in ~10 lines plus
 one small handler subroutine each.
 
@@ -117,18 +117,29 @@ as statements (`CALL NAME(...)`), and a package shipping only a prebuilt
 `libmvxext_<pkg>` with no sources is **binary-only**.
 
 **Inclusion is configuration, not a flag.** A package is available to compile
-against and run once it is either **installed into the toolchain** — the CMake
-`MVX_PACKAGES` list builds packages into the system account, so their functions
-are always available (it defaults to `json`) — or **linked into an account**
-with `LINK-PKG` (the compiler reads that account's linked `PACKAGES`). The JSON
-codec is the reference: `packages/json` provides `JSONENCODE`/`JSONDECODE` as a
-native extension while the mapping engine stays in the core runtime.
+against and run once it is either **installed into the toolchain** or **linked
+into an account** with `LINK-PKG` (the compiler reads that account's linked
+`PACKAGES`). Two CMake lists install into the toolchain, and they differ in
+where the package comes from:
+
+| | |
+|---|---|
+| `MVX_PACKAGES` | packages **in the mvx tree**, built from source at build time (`http`) |
+| `MVX_BUNDLED_PACKAGES` | **published** packages, downloaded already built at install time (`git`) |
+
+MVPKG is always installed and is in neither list: it is how everything else is
+installed afterwards, so it comes with the toolchain the way the toolchain's own
+verbs do.
+
+Bundled versions are pinned in the build and each download is checked against
+the checksum published beside it. They publish a Linux x86-64 build only;
+elsewhere the install warns and carries on without them.
 
 ## The http package
 
-`packages/http` is a native extension (like json) that adds an HTTP client to
-the language. It is installed by default (`MVX_PACKAGES` defaults to
-`json;http`), so the functions are always available:
+`packages/http` is a native extension that adds an HTTP client to the language.
+It lives in the mvx tree and is installed by default (`MVX_PACKAGES` defaults to
+`http`), so the functions are always available:
 
 ```
 X = HTTPGET(url)               ;* GET url -> the response body on a 2xx status,
@@ -154,7 +165,7 @@ frozen, so libraries built at different times interoperate.
 
 A package may ship standalone OS commands in a `bin/` directory —
 executables that run from the shell, not from TCL. `mkpkg.sh` links
-whatever it finds there onto the dev `PATH` (`build/bin`, beside `mvx`);
-a real install would copy them into a system bin directory instead.
-The git package uses this to ship `mvx-git` (built from C by its
-`build-native.sh`). See [Version Control](git) for `mvx-git`.
+whatever it finds there onto the dev `PATH` (`build/bin`, beside `mvx`), and an
+install copies them into `<prefix>/bin`. The git package uses this to ship
+`mvx-git` (built from C by its `build-native.sh`), which is why an installed
+toolchain has `mvx-git` beside `mvx`. See [Version Control](git).

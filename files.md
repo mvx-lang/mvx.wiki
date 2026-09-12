@@ -400,9 +400,9 @@ the `JSON file id` verb) renders straight from a mapped/dictionaried file:
 {"id":"O1","customer":"Acme Corp","items":[{"product":"Widget","qty":2, ...}]}
 ```
 
-JSON is a build-time module: the runtime ships it by default, and
-`-DMVX_JSON=OFF` leaves it (and the `JSONENCODE`/`JSONDECODE` intrinsics) out.
-`MAPSPEC`/`MAPFIELD` and the mapper stay regardless.
+JSON is part of the runtime: `JSONENCODE`/`JSONDECODE`, `MAPSPEC`/`MAPFIELD`
+and the mapper are all compiled into `libmvxrt`, so they are always available
+with no package to install and no build flag to set.
 
 ## Record locks
 

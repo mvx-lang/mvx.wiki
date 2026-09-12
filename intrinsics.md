@@ -136,9 +136,9 @@ A *mapping* says how a record's attributes and associations become structured
 fields; it is an ordinary MV string (an `@AM` list of
 `name<VM>attr<VM>conv<VM>type<VM>assoc` fields) — hand-buildable, built
 field-by-field with `MAPFIELD`, or derived from a file's dictionary with
-`MAPSPEC`. `JSONENCODE`/`JSONDECODE` are provided by the **`json` package** (a
-native extension, installed into the toolchain by default — see the packages
-chapter); `MAPSPEC`/`MAPFIELD` and the mapping engine stay in the core runtime.
+`MAPSPEC`. `JSONENCODE`/`JSONDECODE` are **built into the runtime** — they were
+a package once, and are not one now, so they need no package and no
+configuration; `MAPSPEC`/`MAPFIELD` and the mapping engine live there too.
 
 | | |
 |---|---|
