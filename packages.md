@@ -131,9 +131,13 @@ MVPKG is always installed and is in neither list: it is how everything else is
 installed afterwards, so it comes with the toolchain the way the toolchain's own
 verbs do.
 
-Bundled versions are pinned in the build and each download is checked against
-the checksum published beside it. They publish a Linux x86-64 build only;
-elsewhere the install warns and carries on without them.
+Versions are not pinned in the build: the install asks, offering each
+package's latest stable release first and taking it automatically when nobody
+is at the terminal. `MVX_PACKAGE_VERSION_mvpkg` and `MVX_PACKAGE_VERSION_git`
+pin an exact version instead — see [Getting started](getting-started) for the
+prompt. Each download is checked against the checksum published beside it.
+MVPKG publishes Linux x86-64 and arm64 builds, git x86-64 only; where a package
+has no build, the install warns and carries on without it.
 
 ## The http package
 

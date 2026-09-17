@@ -41,14 +41,48 @@ It writes:
 **MVPKG** (the package manager) and the **git** package: their verbs and
 libraries go into the system account, their commands into `<prefix>/bin`. So
 `GIT` works at the TCL prompt, `mvx-git` works at the shell, and MVPKG is there
-to install anything else. They are downloaded already built, at versions pinned
-in the build, and each is checked against the checksum published beside it.
+to install anything else. They are downloaded already built, and each is
+checked against the checksum published beside it.
 
-`-DMVX_BUNDLED_PACKAGES=""` turns that off; the default is `git`.
+**The install asks which version.** For each package it lists the published
+releases and offers the latest stable one, the newest release at each
+less-stable level that is newer than it, and the nightly `dev` build last:
 
-These packages publish a Linux x86-64 build only. Installing anywhere else —
-macOS, say — prints a warning naming the package and the URL it tried, and
-carries on: the toolchain installs, without them.
+```
+git -- which version?
+  1) 2.0.4         stable   latest stable  [default]
+  2) 2.1.0-rc3     rc
+  3) 2.1.0-beta6   beta
+  4) dev           dev      nightly, rebuilt in place
+  s) skip -- do not install git
+Choice [1]:
+```
+
+Enter takes the latest stable; `s` skips that package. Only versions with a
+build for your platform are offered.
+
+With nobody at the terminal — CI, a script, anything with stdin not a
+terminal — there is no prompt and each package's **latest stable** release is
+installed. An unattended install never picks a pre-release: a package with no
+stable release is skipped, with a warning.
+
+To install an exact version instead, set it when configuring, and that package
+is not asked about:
+
+```sh
+cmake -S . -B build -DMVX_PACKAGE_VERSION_mvpkg=1.24.1 -DMVX_PACKAGE_VERSION_git=2.0.4
+```
+
+`MVX_INSTALL_PROMPT=always` or `never` forces the prompt on or off. The release
+list comes from the GitHub API, which is rate-limited; set `GITHUB_TOKEN` if
+installs run somewhere that shares an IP address.
+
+`-DMVX_BUNDLED_PACKAGES=""` turns the bundled packages off; the default is
+`git`.
+
+MVPKG publishes Linux builds for x86-64 and arm64; git publishes x86-64 only.
+Where a package has no build — macOS, say, or git on arm64 — the install warns
+and carries on: the toolchain installs, without it.
 
 The standard verbs are re-cataloged with the installed compiler as part
 of the install, so their runtime paths point at `<prefix>/lib`. Put
