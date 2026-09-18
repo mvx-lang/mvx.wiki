@@ -44,6 +44,31 @@ libraries go into the system account, their commands into `<prefix>/bin`. So
 to install anything else. They are downloaded already built, and each is
 checked against the checksum published beside it.
 
+**A package brings what it needs.** A package declares its own dependencies,
+and the install reads them: they are resolved through the package registry and
+installed with it, without asking. MVPKG declares `curl`, so an installed
+toolchain has HTTPS — which is how MVPKG reaches the registry at all. Optional
+dependencies are left alone, and a dependency that does not apply to MVX (a
+package that is built into the runtime here) is skipped.
+
+**A package that cannot run here is not installed.** Before anything is copied,
+the install checks that the native libraries a package ships can actually load
+on this machine. If one cannot, the package is skipped and the warning names
+the missing library:
+
+```
+mvx: git 2.0.4 needs a library this machine does not have:
+            libmvxgit.so: libgit2.so.1.7
+     Skipping it -- the toolchain is installed and every other command
+     stays clean.
+```
+
+That is a whole skip, not a partial install: the runtime opens every library in
+the system account, so one that cannot load would print an error on every
+command afterwards. Install the library (on Debian and Ubuntu, `apt-get install
+libgit2-1.7`; on Rocky and RHEL 8, `dnf install libgit2_1.7` from EPEL) and add
+the package with `MVPKG install git`.
+
 **The install asks which version.** For each package it lists the published
 releases and offers the latest stable one, the newest release at each
 less-stable level that is newer than it, and the nightly `dev` build last:
