@@ -50,8 +50,8 @@ standard verbs.
 | `DELETE file id {id...}` | delete records |
 | `ED file id` | the built-in line editor (any tier) |
 | `VI file id` | edit a record in an external editor (unrestricted) |
-| `BASIC file item` | compile to an object (developer) |
-| `CATALOG file item` | compile, link and publish (developer) |
+| `BASIC file item {NODEBUG} {STRIP}` | compile to an object (developer) |
+| `CATALOG file item {NODEBUG} {STRIP}` | compile, link and publish (developer) |
 | `PORT-SOURCE file item {TO file2} {item2}` | rewrite C-style comments as classic |
 | `CREATE-INDEX file item` / `DELETE-INDEX` / `LIST-INDEXES` | secondary indexes |
 | `LINK-PKG path` / `UNLINK-PKG path` / `LIST-PKGS` | packages |

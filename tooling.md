@@ -8,13 +8,27 @@ mvx-basic -c prog.b -o prog.o            # compile only
 mvx-basic -shared sub.b -o libsub        # subroutine shared library
 mvx-basic main.b sub1.b sub2.b -o prog   # multi-source build
 mvx-basic -O0|-O1|-O2 ...                # optimisation (default -O2)
+mvx-basic -g0 prog.b -o prog             # no debug information
+mvx-basic -s prog.b -o prog              # no symbols in the linked output
 mvx-basic --emit-llvm ...                # also write textual IR
 mvx-basic -D NAME[=value] ...      define a preprocessor symbol
 ```
 
-Errors: `item:line: message` on stderr. DWARF debug info is always
-emitted — `lldb prog`, `b prog.b:12`, `run` steps BASIC source, even
+Errors: `item:line: message` on stderr. DWARF debug info is emitted by
+default — `lldb prog`, `b prog.b:12`, `run` steps BASIC source, even
 optimised.
+
+**Shipping a program.** `-g0` compiles without debug information and `-s`
+links without symbols; together they are the production build, and neither
+changes what the program does. `-s` keeps the *dynamic* symbols, so a
+stripped program still resolves `CALL` into a stripped subroutine library.
+The same two are available from the `BASIC` and `CATALOG` verbs as the
+keywords `NODEBUG` and `STRIP`:
+
+```
+> CATALOG BP INVOICE.RPT NODEBUG STRIP
+[244] INVOICE.RPT cataloged
+```
 
 ## Testing
 

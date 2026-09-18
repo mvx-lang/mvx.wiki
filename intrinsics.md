@@ -127,7 +127,7 @@ REC = CHANGE(OSREAD(PATH), LF, @AM)          text file -> record
 | `INDEXBUILD(fvar, item)` | (re)build an index; returns record count |
 | `INDEXDROP(fvar, item)` | drop an index |
 | `INDEXSELECT(fvar, item, value)` | form the select list from an index |
-| `COMPILE(mode, src, out)` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"` |
+| `COMPILE(mode, src, out {, options})` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"`; options `"NODEBUG"`, `"STRIP"`, or both |
 | `DOCTAG(tag)` | *inside an I-type dictionary item*: extract "@tag value" from a record's comments |
 
 ### Mapping and JSON
