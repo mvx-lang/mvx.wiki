@@ -56,6 +56,7 @@ standard verbs.
 | `CREATE-INDEX file item` / `DELETE-INDEX` / `LIST-INDEXES` | secondary indexes |
 | `LINK-PKG path` / `UNLINK-PKG path` / `LIST-PKGS` | packages |
 | `WHO` `TIME` `DATE` | session information |
+| `LISTU` | who is logged on: port, user, account, line |
 | `EXPORT {DICT} file {dir}` | copy records (or a dictionary) to a directory file |
 | `BUILD` | provision an account from its git-tracked config (post-clone) |
 | `IMPORT file {dir}` | mirror a directory file back (full sync) |

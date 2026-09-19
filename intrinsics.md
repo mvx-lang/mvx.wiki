@@ -127,6 +127,8 @@ REC = CHANGE(OSREAD(PATH), LF, @AM)          text file -> record
 | `INDEXBUILD(fvar, item)` | (re)build an index; returns record count |
 | `INDEXDROP(fvar, item)` | drop an index |
 | `INDEXSELECT(fvar, item, value)` | form the select list from an index |
+| `MSGWHO({scope})` | the session roster: one session per attribute, `port VM user VM account VM host VM line VM logged-on`; empty when no registry is running |
+| `MSGSTATUS()` | `state VM transport VM port VM prefix`; state is `up` or `unavailable` |
 | `COMPILE(mode, src, out {, options})` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"`; options `"NODEBUG"`, `"STRIP"`, or both |
 | `DOCTAG(tag)` | *inside an I-type dictionary item*: extract "@tag value" from a record's comments |
 

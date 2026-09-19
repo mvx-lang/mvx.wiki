@@ -398,3 +398,41 @@ configuration that account data cannot write. In containers, run app
 sessions stateless with the account on a volume or entirely behind
 `mvx-lmdbd`, and grant `unrestricted` only where a shell escape is truly
 needed.
+
+## Sessions and ports (`mvx-msgd`)
+
+MVX can keep a **roster** of who is logged on. It is optional: with no registry
+running, everything behaves exactly as it did before — `WHO` prints the user and
+the account, `@USERNO` is 0, and no program is affected.
+
+```sh
+mvx-msgd -s /run/mvx/msgd.sock           # the registry, one per host
+```
+
+Sessions find it through `$MVXMSGD` (default `/tmp/mvx-msgd.sock`). Each session
+that starts takes the **lowest free port number**, and `LISTU` shows the roster:
+
+```
+> LISTU
+Port User            Account          Logged on  Line
+   1 fred            SALES            09:14:22   /dev/ttys004
+   2 jane            SALES            09:31:05   /dev/ttys007
+
+2 session(s) on prefix SALES
+```
+
+**The connection is the lease.** A session holds its socket open for as long as
+it lives, so a clean logoff, a killed process and a dropped SSH all remove it
+from the roster with nothing to clean up. There are no stale entries to sweep.
+
+**A port is scoped by a prefix, which defaults to the account name**, so a user
+keeps the same address whichever host they log on to. Set it explicitly where
+several accounts should share one space, or where one should be split:
+
+```sh
+mvx-msgd -s /run/mvx/msgd.sock -x SALES -b 1
+```
+
+`-b` sets the lowest port number, and `-x` the prefix. A verb runs as a child of
+its shell and joins the port the shell already holds, so a command does not log a
+second session on.
