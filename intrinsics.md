@@ -134,6 +134,14 @@ REC = CHANGE(OSREAD(PATH), LF, @AM)          text file -> record
 | `MSGDROPPED()` | messages lost to inbox overflow since logon |
 | `MSGWHO({scope})` | the session roster: one session per attribute, `port VM user VM account VM host VM line VM logged-on`; empty when no registry is running |
 | `MSGSTATUS()` | `state VM transport VM port VM prefix`; state is `up` or `unavailable` |
+
+A message reads as an ordinary MV record — `1` version, `2` class + flags,
+`3`–`6` the sender's port, user, account and host, `7` sent, `8` text, `9` the
+payload. The payload is the attachment: `file VM id VM program VM mode`, with
+positions 5 and beyond free for an application. See
+[Messaging](deployment.md#sending-somebody-a-record). `SEND` and `MESSAGE` are
+statement spellings of `MSGSEND` and `MSGMODE`
+([Statements](statements.md#send--message)).
 | `COMPILE(mode, src, out {, options})` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"`; options `"NODEBUG"`, `"STRIP"`, or both |
 | `DOCTAG(tag)` | *inside an I-type dictionary item*: extract "@tag value" from a record's comments |
 

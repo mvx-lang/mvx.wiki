@@ -533,11 +533,32 @@ LOOP
 REPEAT
 ```
 
-`examples/MSGDEMO.b` is a working example. At the TCL prompt messages appear
-between commands. A program that never calls `MSGPENDING` never sees one, which
-is what you want for a report that runs for an hour, and `MSGMODE("OFF")` has
-the daemon discard them on arrival — except a wall or system message, which a
-user may not switch off.
+`examples/MSGDEMO.b` is a working example. A program that never calls
+`MSGPENDING` never sees one, which is what you want for a report that runs for
+an hour, and `MSGMODE("OFF")` has the daemon discard them on arrival — except a
+wall or system message, which a user may not switch off.
+
+At the TCL prompt a message appears **as it arrives**, even mid-command: the
+shell waits on the terminal with a deadline rather than blocking in a read, so
+an arriving message prints and the line you were typing is redrawn underneath
+it, untouched. There is no signal handler anywhere in this path — a deadline on
+a poll, not an interrupt.
+
+### Sending from BASIC
+
+The intrinsics are in [Intrinsics](intrinsics.md). `SEND` and `MESSAGE` are the
+statement spellings, for the same thing:
+
+```basic
+SEND "Backup starting" TO 7 THEN PRINT "sent" ELSE PRINT "port 7 is off"
+MESSAGE OFF
+```
+
+`SEND` takes a **port**, as D3 spelled it, and takes `THEN` when the message
+reached somebody — a user, an account or a wall goes through `MSGSEND`. Neither
+word is reserved: `MESSAGE` is exactly the name a program would give a variable,
+so each is a statement only in a shape that cannot be anything else, and
+`SEND = "x"` still compiles.
 
 The inbox holds 256 messages (64 KB) and drops the oldest, counting what it
 lost, so `MSGDROPPED()` can say so honestly. Sending is rate limited per port.
@@ -548,6 +569,51 @@ A message is an ordinary MV record, so it needs no decoding:
 1 version   2 class + flags   3 from port   4 from user   5 from account
 6 from host 7 sent            8 text        9 payload
 ```
+
+### Sending somebody a record
+
+A message can carry an attachment: where to find a record, so the person
+receiving it can open it.
+
+```
+> MSG !7 WITH ORDERS O1234 have a look at this
+sent to 1 port, with ORDERS O1234
+```
+
+`MSG` refuses to send a pointer to a record that is not there — otherwise the
+receiver finds out by trying to open it, long after you have gone.
+
+On the receiving terminal:
+
+```
+[3] jane: have a look at this
+     attached: ORDERS O1234 — on the stack as "CT ORDERS O1234" (.1 to recall)
+```
+
+**The terminal offers; it does not open.** The command goes on the stack and
+the record opens when you recall it and press return. A sender can hand you a
+screen, and cannot take yours.
+
+Attribute 9 carries, by value mark:
+
+```
+1 file   2 record id   3 program   4 mode ("view" or "edit")
+```
+
+Positions 5 and beyond are free for an application, and a reader ignores what
+it does not recognise — which is what lets the convention grow without every
+reader being taught first. `MODE` picks the verb the shell offers (`CT` to
+look, `ED` to change); a named `PROGRAM` wins, because an application knows its
+own screens better than the shell does. A program builds one with `MSGSEND`:
+
+```basic
+PAY = "ORDERS":@VM:ID:@VM:"ORDER.ENTRY":@VM:"edit"
+X = MSGSEND("@":WHO, "can you fix this one?", 0, PAY)
+```
+
+**Locks are a separate problem.** A screen written with edit and read-only
+modes should offer the *view* mode when the record is locked elsewhere; that is
+application behaviour, not something the runtime decides.
 
 ### Messaging across hosts
 

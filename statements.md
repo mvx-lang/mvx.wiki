@@ -190,6 +190,28 @@ PRINT expr {: expr ...} {,} {:}
 zone; a trailing `:` suppresses the newline. Cursor addressing and
 colours are just strings — see the terminal chapter.
 
+### SEND / MESSAGE
+```
+SEND expr TO port {THEN ... {ELSE ...}}
+MESSAGE ON | OFF | DEFER
+```
+Message another port, and choose what this session does with arriving
+messages. `SEND` takes `THEN` when the message reached somebody, and `ELSE`
+when that port is not logged on, when the permit is missing, or when there is
+no message service running — the program keeps going either way.
+
+`TO` takes a **port number**, as D3 spelled it. A user, an account or every
+port at once goes through `MSGSEND` (see [Intrinsics](intrinsics.md)), which
+is also where a message carrying a record is built.
+
+Neither word is reserved. `MESSAGE` is exactly the name a program would give a
+variable, so each is a statement only in a shape that cannot be anything else:
+
+```basic
+SEND = "still a variable"
+MESSAGE = "so is this"
+```
+
 ### File statements
 ```
 OPEN {"DICT",} "file" TO fvar THEN/ELSE
