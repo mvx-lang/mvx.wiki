@@ -197,8 +197,10 @@ carries Postgres and other backends. The older inline form
 
 A file can live on a PostgreSQL database instead of LMDB. Each
 account/namespace is a **schema**; each file is a **table**
-`(id BYTEA, rec BYTEA)`, so records round-trip byte-exact — value marks
-and all. Define a `postgres` connection and bind through it:
+`(id text, doc jsonb)` — the record is a JSON document, one field per
+attribute, and the id is text you can read. Records round-trip
+byte-exact, value marks and all. Define a `postgres` connection and bind
+through it:
 
 ```
 > SET-CONNECTION pgmain driver=postgres address=db:5432 dbname=mvx user=app password=<pw> namespace=sales
@@ -231,9 +233,9 @@ table instead.
 
 A file can also live on MongoDB. Each account/namespace is a
 **database**; each file is a **collection**; and each record is a document
-`{ _id: <id>, rec: <blob> }` with both fields BinData, so records
-round-trip byte-exact — value marks and all. Define a `mongo` connection
-and bind through it:
+`{ _id: "<id>", doc: { … } }` — a string id you can read, and the record
+as a BSON sub-document. Records round-trip byte-exact, value marks and
+all. Define a `mongo` connection and bind through it:
 
 ```
 > SET-CONNECTION mongomain driver=mongo address=db:27017 namespace=sales user=app password=<pw>
@@ -380,6 +382,72 @@ real accounts before `mvx-git` exists.
 This is the stock-to-site delivery path — combined with record-level
 branch, merge, and cherry-pick (see [Version Control](git)), a
 customised site tracks stock upstream and feeds features back.
+
+## Record ids in the database
+
+An id is a byte string. Usually it is a key somebody typed; occasionally
+it has a mark or a raw byte in it. It is stored as **text**, so a record
+reads as itself in the tools a DBA already uses:
+
+```
+sales=> SELECT id FROM "ORDERS" ORDER BY id;
+      id
+--------------
+ 50%25 OFF
+ A%FDB
+ Café
+ INV-2026-001
+```
+
+**Only the bytes the database's own character set cannot carry are
+escaped.** On a UTF-8 database `Café` is stored as itself and only a
+mark byte becomes `%FD`; on a LATIN1 or `SQL_ASCII` one almost nothing
+is escaped at all. Two bytes are escaped everywhere — `%` (written
+`%25`, which is what makes decoding unambiguous without a marker) and
+NUL — and one in one position: a **trailing space**, written `%20`,
+because a PAD SPACE collation would otherwise read `A` and `A ` as the
+same key.
+
+The character set is a property of the **stored data**, never of your
+session: Postgres asks `server_encoding` and MySQL the database charset,
+and each pins its session to match so nothing is transcoded on the way
+in or out. It is recorded beside the format —
+
+```
+sales=> SELECT obj_description('"ORDERS"'::regclass);
+ mvx: format=3 idcs=utf8 idenc=UTF8
+```
+
+— and a file whose stamp disagrees with the database it is now in is
+**refused by name** rather than half-read. That matters after a dump is
+restored into a differently encoded database: the text is re-spelled by
+the restore, so every key built afterwards would silently miss.
+(SQLite records the format in `PRAGMA user_version`; Mongo needs
+neither, because a BSON string is UTF-8 by definition.)
+
+Decoding never depends on any of this — it is one operation, forever —
+so an id written under any character set reads back byte-exact.
+
+### Converting a database from an earlier release
+
+`mvx-doc-migrate` brings every file in a location up to the current
+format, in place, and is safe to re-run:
+
+```
+$ mvx-doc-migrate sqlite /srv/acct/acct.sqlite
+$ mvx-doc-migrate mysql 'host=db port=3306 user=app password=… dbname=sales'
+$ (cd /srv/acct && mvx-doc-migrate postgres @pgmain)
+$ (cd /srv/acct && mvx-doc-migrate mongo @mongomain)
+```
+
+It does two conversions: a pre-#157 record blob becomes a JSON document,
+and a binary record id becomes text. It also **re-spells** ids when the
+character set has changed under them, recovering the original bytes
+through the database's own inverse conversion (`convert_to` in Postgres,
+`CONVERT … USING` in MySQL) rather than guessing. Each table is judged
+by its own stamp, so a file already spelled for this database is left
+alone. A conversion that cannot be completed writes nothing and says
+which file and why.
 
 ## The migration curve
 
