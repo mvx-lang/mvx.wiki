@@ -57,6 +57,7 @@ standard verbs.
 | `LINK-PKG path` / `UNLINK-PKG path` / `LIST-PKGS` | packages |
 | `WHO` `TIME` `DATE` | session information |
 | `LISTU` | who is logged on: port, user, account, line |
+| `MSG{n} target text` / `MESSAGE` | message a port, a range, an account, a user, or `*` for every port |
 | `EXPORT {DICT} file {dir}` | copy records (or a dictionary) to a directory file |
 | `BUILD` | provision an account from its git-tracked config (post-clone) |
 | `IMPORT file {dir}` | mirror a directory file back (full sync) |

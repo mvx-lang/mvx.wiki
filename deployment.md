@@ -436,3 +436,47 @@ mvx-msgd -s /run/mvx/msgd.sock -x SALES -b 1
 `-b` sets the lowest port number, and `-x` the prefix. A verb runs as a child of
 its shell and joins the port the shell already holds, so a command does not log a
 second session on.
+
+### Messages between ports
+
+```
+> MSG !2 the backup has finished
+sent to 1 port
+> MSG * system going down at 18:00
+sent to 4 ports
+> MSG SALES please log off
+> MSG @fred your report is ready
+```
+
+A port that is not logged on receives nothing, as classic Pick did, and `MSG`
+says how many ports it reached. Sending to one port is ungated; `*` needs an
+`msgwall` permit and a whole account an `msgbroadcast` one, checked in the
+runtime rather than in the verb — anyone who can compile could otherwise call
+`MSGSEND` directly.
+
+**A message never writes on a program's screen.** It waits in the session's
+inbox until the program asks for it, so a full-screen program keeps its form:
+
+```basic
+LOOP
+   K = KEYIN(250)
+   IF MSGPENDING() > 0 THEN GOSUB SHOWMSG   ;* paint it where you choose
+   ...
+REPEAT
+```
+
+`examples/MSGDEMO.b` is a working example. At the TCL prompt messages appear
+between commands. A program that never calls `MSGPENDING` never sees one, which
+is what you want for a report that runs for an hour, and `MSGMODE("OFF")` has
+the daemon discard them on arrival — except a wall or system message, which a
+user may not switch off.
+
+The inbox holds 256 messages (64 KB) and drops the oldest, counting what it
+lost, so `MSGDROPPED()` can say so honestly. Sending is rate limited per port.
+
+A message is an ordinary MV record, so it needs no decoding:
+
+```
+1 version   2 class + flags   3 from port   4 from user   5 from account
+6 from host 7 sent            8 text        9 payload
+```

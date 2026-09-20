@@ -127,6 +127,11 @@ REC = CHANGE(OSREAD(PATH), LF, @AM)          text file -> record
 | `INDEXBUILD(fvar, item)` | (re)build an index; returns record count |
 | `INDEXDROP(fvar, item)` | drop an index |
 | `INDEXSELECT(fvar, item, value)` | form the select list from an index |
+| `MSGSEND(target, text {, class {, payload}})` | send; returns ports reached, `0` none live, `-1` refused, `-2` no registry |
+| `MSGPENDING()` | messages waiting, `-1` when no registry is running |
+| `MSGREAD()` | the next message as a record, `""` when the inbox is empty |
+| `MSGMODE({m})` | `ON`, `OFF` or `DEFER`; returns the previous mode |
+| `MSGDROPPED()` | messages lost to inbox overflow since logon |
 | `MSGWHO({scope})` | the session roster: one session per attribute, `port VM user VM account VM host VM line VM logged-on`; empty when no registry is running |
 | `MSGSTATUS()` | `state VM transport VM port VM prefix`; state is `up` or `unavailable` |
 | `COMPILE(mode, src, out {, options})` | spawn the compiler (developer tier); mode `"c"`, `"exe"`, `"shared"`; options `"NODEBUG"`, `"STRIP"`, or both |
