@@ -502,11 +502,19 @@ mvx-msgd -s /run/mvx/msgd.sock -t mqtt -c tcp://broker:1883 -x SALES -b 1
 `docker/compose.msg.yaml` runs a broker and two application containers, each
 with its own daemon, as a working example.
 
-**What crosses hosts today:** `MSG *`, and `MSG !<port>` for an explicit port.
-Targeting an account or a user still resolves against the local roster, so it
-reaches the ports on the sending host only — the roster spans hosts once
-presence lands. `MSG` says what it knows: it reports the ports it reached here,
-and tells you when a message was forwarded to the service instead.
+**The roster spans hosts.** Each daemon announces its sessions on a retained
+topic and clears them when they go, so `WHO` and `LISTU` list every machine
+sharing the prefix, and `MSG !201`, `MSG @fred` and `MSG SALES` all resolve
+against the whole system and report a real count.
+
+A daemon that *dies* cannot clear anything, so it registers a **last will**: an
+empty message on its own topic, which every other daemon reads as "forget what
+came from there". Its sessions leave the other rosters within seconds, without
+anyone waiting for a timeout.
+
+Where a service offers neither retained messages nor a will, the daemon falls
+back: sessions are re-announced periodically and entries that go quiet expire.
+The roster is then a little slower to settle, and just as correct.
 
 **A broker that is down does not take messaging away.** Sessions on the same
 host go on messaging each other, publishes are buffered and flushed on
@@ -520,3 +528,28 @@ sent to 1 port
 The transport is a driver, like a storage backend: `libmvxmsg_mqtt` is the only
 thing that links libmosquitto, and another service can be added without
 changing anything above the daemon.
+
+### Who is logged on, and what counts as one session
+
+**Every program is present**, whether or not it ever sends a message. A report
+that runs for an hour shows up in `WHO`, and a message sent to its port has
+somewhere to go. Registering only programs that use messaging would make the
+roster a list of the programs that use messaging.
+
+**One person at one terminal is one port.** A verb, a program run with
+`EXECUTE`, and a cataloged subroutine all join the session they were started
+from rather than taking a port of their own:
+
+```
+> PORTSHOW
+port=1
+execute=1
+> LISTU
+   1 fred      SALES     app1     09:14:22
+1 session(s) on prefix SALES
+```
+
+**A program that crashes returns you to TCL, still logged on.** The shell holds
+the session; a program only attaches to it. The port, the roster entry and any
+queued messages survive. Only when the shell itself goes does the session end —
+and then it ends by itself, because the connection is the lease.
