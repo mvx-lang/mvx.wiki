@@ -480,3 +480,43 @@ A message is an ordinary MV record, so it needs no decoding:
 1 version   2 class + flags   3 from port   4 from user   5 from account
 6 from host 7 sent            8 text        9 payload
 ```
+
+### Messaging across hosts
+
+A single host needs no service at all: `mvx-msgd` with its built-in `loop`
+transport is the whole system. To reach ports on other machines, point each
+host's daemon at a message broker:
+
+```sh
+mvx-msgd -s /run/mvx/msgd.sock -t mqtt -c tcp://broker:1883 -x SALES -b 1
+```
+
+- `-t` names the transport. `loop` (the default) is one host and no service;
+  `mqtt` is built when libmosquitto is present (`MVX_WITH_MQTT`).
+- `-c` is the broker. Credentials come from the daemon's environment —
+  `MVXMSG_USER` and `MVXMSG_PASSWORD` — so they never reach a client process.
+- `-x` is the port prefix, shared by every host that should see one another.
+- `-b` is the lowest port number this host hands out. **Give each host its own
+  block** (1, 201, 401), so two daemons never allocate the same number.
+
+`docker/compose.msg.yaml` runs a broker and two application containers, each
+with its own daemon, as a working example.
+
+**What crosses hosts today:** `MSG *`, and `MSG !<port>` for an explicit port.
+Targeting an account or a user still resolves against the local roster, so it
+reaches the ports on the sending host only — the roster spans hosts once
+presence lands. `MSG` says what it knows: it reports the ports it reached here,
+and tells you when a message was forwarded to the service instead.
+
+**A broker that is down does not take messaging away.** Sessions on the same
+host go on messaging each other, publishes are buffered and flushed on
+reconnect, and `MSGSTATUS()` reads `degraded` rather than `up`:
+
+```
+> MSG !2 still works
+sent to 1 port
+```
+
+The transport is a driver, like a storage backend: `libmvxmsg_mqtt` is the only
+thing that links libmosquitto, and another service can be added without
+changing anything above the daemon.
