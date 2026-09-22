@@ -7,6 +7,7 @@
   - [Intrinsic Functions](intrinsics)
   - [Classes and Objects (theory)](objects)
 - [TCL and Verbs](tcl)
+  - [Replacing TCL](replacing-tcl)
 - [Files, Dictionaries and Indexes](files)
 - [Full-Screen Terminal Programming](terminal)
 - [Version Control](git)

@@ -86,13 +86,39 @@ no-op — useful as the body of an otherwise-empty `THEN` or `CASE`.
 
 ### EXECUTE
 ```
-EXECUTE sentence {CAPTURING var} {RETURNING var}
+EXECUTE sentence {CAPTURING var} {RETURNING var} {ON ERROR ... END}
 ```
-Runs a TCL sentence in a child session. `CAPTURING` collects its
-output as a dynamic array (line per attribute); `RETURNING` receives
-the exit status. A select list formed by the sentence (e.g. an
-EXECUTEd `SELECT`) is consumed by this program's next `READNEXT`.
-`PERFORM` is a synonym.
+Runs a TCL sentence **in this session**. `CAPTURING` collects its output as a
+dynamic array (line per attribute); `RETURNING` receives the exit status. A
+select list formed by the sentence (e.g. an EXECUTEd `SELECT`) is consumed by
+this program's next `READNEXT`. `PERFORM` is a synonym.
+
+The program runs at a level of its own: its own unnamed `COMMON`, `STATUS()`
+and `SENTENCE()`, sharing this session's open files, locks, select list and
+transaction. So it sees what this program has already written — including
+inside an open transaction — and a file opened here is open there.
+
+**`STOP` comes back; `ABORT` does not.** A `STOP`, with or without a code,
+returns here and `RETURNING` carries the code. An `ABORT`, or a runtime fault,
+ends this program too — which is what should happen to work that has failed
+half way through.
+
+`ON ERROR` is how a program says otherwise:
+
+```basic
+EXECUTE "PAYMENTS" ON ERROR
+   PRINT "that option gave up"      ;* and this program carries on
+END
+```
+
+This is for a **shell** — a login and menu written in BASIC, replacing TCL.
+An option that gives up should return the operator to the menu, not log them
+out. Ordinary code should leave the clause off and let the abort through.
+
+A non-zero `STOP` is a status, not an error: it does **not** run the `ON
+ERROR` body. Only an `ABORT` or a fault does.
+
+See [Replacing TCL](replacing-tcl).
 
 ### FOR / NEXT
 ```
