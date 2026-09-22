@@ -212,6 +212,78 @@ SEND = "still a variable"
 MESSAGE = "so is this"
 ```
 
+### TRANSACTION
+```
+TRANSACTION START  THEN ... {ELSE ...}
+TRANSACTION COMMIT THEN ... {ELSE ...}
+TRANSACTION ABORT
+```
+Bracket several writes so they commit or roll back as one unit. Without a
+transaction each `WRITE` is already atomic on its own — with a mapping, the
+record, its parent columns and its child rows land together or not at all —
+and this widens that guarantee across statements.
+
+`START` and `COMMIT` take `THEN`/`ELSE`, as they do on UniData and UniVerse.
+`ABORT` takes neither: discarding is best effort by definition, so there is no
+failure to branch on.
+
+```basic
+OPEN "ORD" TO F ELSE STOP
+TRANSACTION START ELSE PRINT "no transaction" ; STOP
+WRITE HEADER ON F, ID
+WRITE DETAIL ON F, ID:".D"
+TRANSACTION COMMIT ELSE PRINT "commit failed"
+```
+
+The transaction need not be one block. It can be started in one place, written
+to by subroutines called later, and committed somewhere else again — which is
+how screen handlers on UniData have always used it:
+
+```basic
+TRANSACTION START ELSE STOP
+GOSUB WRITE.THE.ORDER
+GOSUB WRITE.THE.LINES
+TRANSACTION COMMIT ELSE PRINT "commit failed"
+```
+
+**`@TRANSACTION`** is 0 outside one and non-zero inside, so a subroutine can
+tell whether its caller already opened one:
+
+```basic
+IF @TRANSACTION THEN
+   GOSUB JUST.WRITE
+END ELSE
+   TRANSACTION START ELSE STOP
+   GOSUB JUST.WRITE
+   TRANSACTION COMMIT ELSE PRINT "commit failed"
+END
+```
+
+Three rules are worth knowing before you rely on it:
+
+- **One transaction, one connection.** The first write inside a transaction
+  binds it to that file's backend and location; a write to a file on a
+  different connection is refused and says so. Two backends committing
+  separately would be atomic in each and in neither overall.
+- **A refused write means the transaction cannot commit.** Once any write
+  inside one has been refused, `COMMIT` fails and rolls the rest back, so a
+  program that handles the refused write by logging it cannot leave half its
+  work committed. Use `ABORT` to give up on purpose.
+- **A backend without transactions refuses the write.** `sqlite`, `postgres`
+  and `mysql` can hold one; `dir`, `lmdb`, `lmdbnet` and `mongo` cannot, so a
+  write to one of those inside a transaction fails rather than being quietly
+  committed on its own — soft under `ON ERROR`, fatal without. See
+  [Files](files.md) for which backend an account is using.
+- **Ending without committing rolls back.** `STOP`, a `STOP` with a code, a
+  fault or a kill all discard an open transaction, so the abort path needs no
+  explicit `ABORT` — which is how the pattern above survives a program that
+  dies half way through a screen.
+
+A second `START` while one is open is refused rather than nested. UniVerse
+does allow nesting; MVX does not, because unwinding one level of a nest needs
+savepoints in the backend, and refusing is better than appearing to nest and
+then discarding everything on the inner `ABORT`.
+
 ### File statements
 ```
 OPEN {"DICT",} "file" TO fvar THEN/ELSE
