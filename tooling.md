@@ -5,7 +5,8 @@
 ```sh
 mvx-basic prog.b -o prog                 # compile and link an executable
 mvx-basic -c prog.b -o prog.o            # compile only
-mvx-basic -shared sub.b -o libsub        # subroutine shared library
+mvx-basic -shared sub.b -o libsub        # shared library: subroutines, or
+                                        # a main program the runtime can load
 mvx-basic main.b sub1.b sub2.b -o prog   # multi-source build
 mvx-basic -O0|-O1|-O2 ...                # optimisation (default -O2)
 mvx-basic -g0 prog.b -o prog             # no debug information

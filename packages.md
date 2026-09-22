@@ -10,13 +10,37 @@ mypkg/
   NATIVE        native extension build: C sources + optional pkg-config deps
   BP/           source (mains become verbs, SUBROUTINEs become library)
   VOC/          one text record per verb:  V  then  CATALOG/<name>
-  CATALOG/      built verb executables      (mkpkg output)
+  CATALOG/      built verbs: an executable and a loadable form of each
   LIB/          built subroutine + extension libraries (mkpkg output)
 ```
 
 Build with `scripts/mkpkg.sh mypkg` — main programs compile into
 `CATALOG/`, and all `SUBROUTINE` sources bundle into one shared
 library `LIB/lib<name>` (one `dlopen`, one artifact).
+
+Each main program is published in a form the runtime can **load**, so it can
+be run inside an existing process rather than by spawning one. The program is
+compiled once; how many files that takes depends on the platform, and the
+compiler decides:
+
+| | `CATALOG/<name>` | `CATALOG/<name>.so` |
+|---|---|---|
+| macOS | the program — executable *and* loadable | — |
+| Linux | a small loader | the program |
+
+On macOS an executable can also be loaded, so one file does both jobs. On
+Linux neither file can: the loader refuses to load a position-independent
+executable, and a shared library cannot be executed. So the program is the
+`.so` and `CATALOG/<name>` is a copy of a small loader that finds the library
+beside it. Either way the program itself exists once.
+
+To find it, take what the VOC record names and try the platform's library
+suffix first, then the plain path. The loadable form is deliberately not in
+`LIB/`, which is scanned and loaded wholesale; these load one at a time, on
+demand.
+
+Only **programs** get this. A `SUBROUTINE` or `FUNCTION` builds into the
+package library as before.
 
 For a pure-BASIC package the `BUILD-PKG <dir>` verb builds it natively —
 compiling `BP/` through the runtime `COMPILE` primitive (no shell, no
