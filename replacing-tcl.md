@@ -96,7 +96,6 @@ REPEAT
 |---|---|
 | the prompt | libedit history, the command stack (`.L`, `.R`, `.X`), `.C` macros |
 | crash isolation | a verb you run in-process can take the session down — there is no forked child between you and it |
-| the `LOGIN` hook | there is none: entering an account runs nothing of its own, so your shell does its own setup |
 
 The first is usually the point.
 
@@ -180,8 +179,27 @@ cd /srv/acct
 MVXACCOUNT=. exec ./CATALOG/MENU
 ```
 
-`mvx -a <dir>` does the same thing before showing its prompt. There is no
-LOGIN hook in VOC — the login *is* your program.
+`mvx -a <dir>` does the same thing before showing its prompt.
+
+### The account's own setup
+
+Entering an account runs its VOC `LOGIN`, if it has one — a `V` record naming
+a program, the same shape as any verb, so `CATALOG BP LOGIN` is all it takes.
+It runs on `mvx -a`, and on every `LOGTO`, which is where it earns its keep: a
+menu that moves to `SALES` gets `SALES`'s setup without knowing what that is.
+
+It is **the account's own** — never inherited from a linked package or the
+system account, because a `LOGIN` that came from behind would run in every
+account on the machine with nothing naming where it came from.
+
+It runs **on entering an account, not per program**: a cataloged program run
+straight from Unix pays nothing, so the login still *is* your program when you
+start one that way.
+
+A `LOGIN` that gives up is reported and does not take the caller with it — by
+the time it runs, the session is already in the new account, so killing the
+menu that moved there would be the worst of both. And a `LOGIN` that itself
+does a `LOGTO` does not start another one.
 
 ### Changing account
 

@@ -25,6 +25,29 @@ standard verbs.
 | `! command` | raw Unix (unrestricted tier) |
 | `SH` | interactive shell (unrestricted tier) |
 
+## LOGIN — the account's own setup
+
+If the account's VOC holds a record named `LOGIN`, it runs when a session
+enters the account: at `mvx -a`, and on every `LOGTO`. It is an ordinary
+cataloged program, so making one is:
+
+```
+CATALOG BP LOGIN
+```
+
+- **The account's own.** A `LOGIN` in a linked package or the system account
+  is not inherited — it would otherwise run in every account on the machine.
+- **On entering, not per program.** A cataloged program run straight from
+  Unix does not trigger it.
+- **A failure is reported, not fatal.** The session is already in the account
+  by then, so an abort in `LOGIN` is caught and the caller carries on.
+- **No loops.** A `LOGIN` that itself does a `LOGTO` does not start another.
+
+On UniData a `LOGIN` is a paragraph or a PROC rather than a program, and
+UniVerse additionally honours a record named after the account — and prefers
+it. `LOGIN` is the one spelling those systems share, which is why it is the
+one MVX uses.
+
 ## Standard verbs
 
 | verb | |
