@@ -345,8 +345,11 @@ it says so.
 Files are closed for you when the session ends, and when a `LOGTO` leaves the
 account they belong to. A handle held across a `LOGTO` — in `COMMON /FILES/`,
 say — is no longer open, and reports that rather than reading a handle that
-has gone. (This is where MVX differs from UniData, whose handles name a file
-rather than a place in an account's store, and survive.)
+has gone. (This is where MVX differs from UniData and UniVerse, whose handles
+name a file rather than a place in an account's store, and survive. An MVX
+handle is resolved through the account's bindings, so one that survived would
+follow you into the new account rather than keep pointing where it was
+opened.)
 
 A `LOGTO` is **refused** while a transaction is open: it belongs to a
 connection in the account being left, so the program commits it or `ABORT`s
