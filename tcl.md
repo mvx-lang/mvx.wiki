@@ -25,6 +25,44 @@ standard verbs.
 | `! command` | raw Unix (unrestricted tier) |
 | `SH` | interactive shell (unrestricted tier) |
 
+## Paragraphs
+
+A VOC record whose attribute 1 is `PA` is a **paragraph**: the attributes
+after it are sentences, run in order. It is typed like a verb, reached by
+`EXECUTE`, and may be an account's `LOGIN`.
+
+```
+DAILY
+001 PA
+002 * the overnight run
+003 SELECT ORDERS WITH DESPATCHED = "N"
+004 REPORT.PICKLIST
+005 COUNT ORDERS
+```
+
+- **Comments** begin with `*`; blank lines are skipped.
+- **Sentences are not echoed** — a paragraph of two commands prints what those
+  two commands print, and nothing else.
+- **`<<text>>` asks the operator** `text` and puts the answer where it stood.
+  The same prompt twice is **one** question, reused:
+
+  ```
+  002 COUNT <<Which file>> ; LIST <<Which file>>
+  ```
+
+- **A sentence that fails does not stop the paragraph.** The message names the
+  paragraph — `In paragraph DAILY: ...` — because "not a verb" on its own
+  leaves you hunting for what ran it.
+- **Paragraphs nest**: one may invoke another.
+
+A cataloged program still wins: a `V` record is looked for first, and a
+paragraph only when there is none.
+
+These rules are UniData's, measured rather than assumed. Two are not what you
+might expect: sentences are not echoed, and `<<%1>>` is **not** parameter
+substitution — paragraphs have no `%n` parameters, and that spelling simply
+prompts with the text `%1`.
+
 ## LOGIN — the account's own setup
 
 If the account's VOC holds a record named `LOGIN`, it runs when a session
@@ -43,8 +81,11 @@ CATALOG BP LOGIN
   by then, so an abort in `LOGIN` is caught and the caller carries on.
 - **No loops.** A `LOGIN` that itself does a `LOGTO` does not start another.
 
-On UniData a `LOGIN` is a paragraph or a PROC rather than a program, and
-UniVerse additionally honours a record named after the account — and prefers
+`LOGIN` may equally be a **paragraph** (above), which is what it is on
+UniData — a cataloged program cannot be a `LOGIN` there at all. The hook does
+not care: it runs the *sentence* `LOGIN`, whatever the record turns out to be.
+
+UniVerse additionally honours a record named after the account, and prefers
 it. `LOGIN` is the one spelling those systems share, which is why it is the
 one MVX uses.
 
