@@ -80,6 +80,9 @@ CATALOG BP LOGIN
 - **A failure is reported, not fatal.** The session is already in the account
   by then, so an abort in `LOGIN` is caught and the caller carries on.
 - **No loops.** A `LOGIN` that itself does a `LOGTO` does not start another.
+- **It may not own the screen.** A `LOGIN` entered directly sees `@LEVEL` = 0;
+  one fired by a `LOGTO` from inside a running program sees 1, and should not
+  prompt — the keystroke it reads is the one that program was waiting for.
 
 `LOGIN` may equally be a **paragraph** (above), which is what it is on
 UniData — a cataloged program cannot be a `LOGIN` there at all. The hook does

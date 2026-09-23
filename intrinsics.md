@@ -87,6 +87,7 @@ masked decimal (`OCONV(1234567,"MD2,$")` → `$12,345.67`), `MCU`,
 | `SYSTEM(2)` / `SYSTEM(3)` | terminal width / depth (live) |
 | `SYSTEM(11)` | 1 when a select list is active |
 | `LOGTO(acct)` | change account; 1 moved, 0 refused, reason in `STATUS()` |
+| `@LEVEL` | how many programs are above this one; 0 when none |
 
 `LOGTO` takes the account's directory, the same thing `mvx -a` and the `LOGTO`
 verb take. It leaves the old account before entering the new one — closing its
@@ -111,6 +112,25 @@ END
 A file variable held across a `LOGTO` says it is stale rather than reading a
 handle that has gone. `EXECUTE "LOGTO ..."` reaches the same place, so code
 ported from another MV system keeps working.
+
+**`@LEVEL`** is 0 for a program run from the prompt or straight from Unix, and
+1 for one an `EXECUTE` reached — the same numbering UniData and UniVerse use.
+
+Use it when a routine must not talk to a terminal it does not own:
+
+```basic
+IF @LEVEL THEN
+   RETURN                    ;* something is above me — ask nobody
+END
+CRT "Press RETURN " :
+INPUT ANYTHING
+```
+
+This is a different question from `@USER.TYPE`, which says whether there *is*
+a terminal — a program three `EXECUTE`s deep still has one. An account's
+`LOGIN` wants both: it may be entered directly, or fired by a `LOGTO` from
+inside a running program whose screen and keyboard it would otherwise take
+over.
 
 ### Terminal
 
