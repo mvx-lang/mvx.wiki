@@ -95,11 +95,10 @@ REPEAT
 | | |
 |---|---|
 | the prompt | libedit history, the command stack (`.L`, `.R`, `.X`), `.C` macros |
-| `LOGTO` | there is no intrinsic for switching account; a BASIC shell is bound to the one it started in |
 | crash isolation | a verb you run in-process can take the session down — there is no forked child between you and it |
+| the `LOGIN` hook | there is none: entering an account runs nothing of its own, so your shell does its own setup |
 
-The first is usually the point. The second matters only if you are writing a
-general command language rather than a menu.
+The first is usually the point.
 
 ## Surviving an abort
 
@@ -183,6 +182,35 @@ MVXACCOUNT=. exec ./CATALOG/MENU
 
 `mvx -a <dir>` does the same thing before showing its prompt. There is no
 LOGIN hook in VOC — the login *is* your program.
+
+### Changing account
+
+A menu that picks a company or a division needs to move, and `LOGTO()` is how:
+
+```basic
+IF LOGTO(DIVISION) THEN
+   GOSUB OPEN.THE.FILES
+END ELSE
+   PRINT "cannot log to ":DIVISION:", status ":STATUS()
+END
+```
+
+It returns 1 when the session moved and 0 when it did not — `STATUS()` is 1
+for an account that cannot be entered and 2 for a transaction still open,
+which is the one refusal a shell should expect to handle rather than report.
+The program keeps running either way.
+
+**Everything the old account held is gone**: its files are closed, its locks
+dropped, its connections given back, and the VOC, package and `LIB/` chains
+forgotten. A handle kept in `COMMON` from before the move says it is stale
+rather than reading somewhere the operator no longer is — so re-opening is
+part of the move, and belongs in the `GOSUB` above.
+
+A transaction is not settled for you. Commit it or `ABORT` it first; moving
+account with one open would commit into somewhere the program no longer is.
+
+`EXECUTE "LOGTO <dir>"` does the same thing, because that is the spelling
+UniData and UniVerse use and ported code will already have it.
 
 ## See also
 

@@ -86,6 +86,31 @@ masked decimal (`OCONV(1234567,"MD2,$")` → `$12,345.67`), `MCU`,
 | `STATUS()` | last conversion status |
 | `SYSTEM(2)` / `SYSTEM(3)` | terminal width / depth (live) |
 | `SYSTEM(11)` | 1 when a select list is active |
+| `LOGTO(acct)` | change account; 1 moved, 0 refused, reason in `STATUS()` |
+
+`LOGTO` takes the account's directory, the same thing `mvx -a` and the `LOGTO`
+verb take. It leaves the old account before entering the new one — closing its
+files, dropping its locks and giving its connections back — and forgets
+everything resolved per account: the VOC chain, linked packages, and the
+subroutine libraries under `LIB/`.
+
+The program **continues** either way, which is what UniData and UniVerse both
+do. What it held is gone, so re-opening is the program's own business:
+
+```basic
+IF LOGTO(DIVISION) THEN
+   GOSUB OPEN.THE.FILES          ;* the handles from before are stale
+END ELSE
+   BEGIN CASE
+      CASE STATUS() = 1 ; PRINT "no such account: ":DIVISION
+      CASE STATUS() = 2 ; PRINT "commit or abort first"
+   END CASE
+END
+```
+
+A file variable held across a `LOGTO` says it is stale rather than reading a
+handle that has gone. `EXECUTE "LOGTO ..."` reaches the same place, so code
+ported from another MV system keeps working.
 
 ### Terminal
 
