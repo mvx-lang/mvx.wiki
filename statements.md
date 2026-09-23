@@ -313,6 +313,7 @@ then discarding everything on the inner `ABORT`.
 ### File statements
 ```
 OPEN {"DICT",} "file" TO fvar THEN/ELSE
+CLOSE fvar                            release the file (and its connection)
 READ var FROM fvar, id THEN/ELSE
 READU var FROM fvar, id THEN/ELSE     read with record lock
 WRITE expr ON fvar, id                releases the lock
@@ -334,6 +335,22 @@ READNEXT var THEN/ELSE                next id from the active list
 ```
 A select list left unconsumed when a program ends passes to the next
 command in the TCL session.
+
+**`CLOSE`** releases a file. Every file in one database shares one connection,
+and the connection goes back when the last file on it closes — so a program
+that walks a list of companies, or an account that is logged away from, does
+not accumulate them. A file variable stops being one after `CLOSE`, and using
+it says so.
+
+Files are closed for you when the session ends, and when a `LOGTO` leaves the
+account they belong to. A handle held across a `LOGTO` — in `COMMON /FILES/`,
+say — is no longer open, and reports that rather than reading a handle that
+has gone. (This is where MVX differs from UniData, whose handles name a file
+rather than a place in an account's store, and survive.)
+
+A `LOGTO` is **refused** while a transaction is open: it belongs to a
+connection in the account being left, so the program commits it or `ABORT`s
+first.
 
 ## Conditional compilation
 
