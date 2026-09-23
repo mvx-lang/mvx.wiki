@@ -228,6 +228,31 @@ add/commit/checkout.
 mvx-git clone git@host:acct.git myacct   # git clone, then build the account
 ```
 
+**A login the account brings may not be one here.** UniVerse honours a VOC
+record named after the *account* as its login, and prefers it over `LOGIN`.
+UniData, OpenQM and MVX all key on `LOGIN` and ignore an account-named
+record. So an account authored on UniVerse arrives with a login MVX will
+never run — it just stops setting itself up, with nothing said.
+
+Adoption now says it:
+
+```
+mvx-convert-acct: this account's login is the record `bench', named
+                  after the account -- which is how UniVerse names
+                  one.  MVX runs only `LOGIN', so nothing will run
+                  on entry here.  Copy it to `LOGIN' to keep it.
+```
+
+It reports; it does not rewrite the record. Which record is the login is the
+author's to say, and a checkout that quietly edits account content is worse
+than one that explains itself. An account carrying **both** is reported too,
+because the two systems then do different things with it.
+
+Write a travelling account's login as `LOGIN`, and as a paragraph or a PROC
+rather than a cataloged program — see [TCL and Verbs](tcl). A `V` record
+naming a program is MVX-only and means nothing on UniData, where `CATALOG`
+writes to `CTLG` and creates no VOC record at all.
+
 If the cloned directory is not an account and stdin is a terminal,
 `mvx-git` asks whether to create one (default no); `MVXGIT_CREATE=1`
 answers yes for scripts. With no terminal and no override it never
