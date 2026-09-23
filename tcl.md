@@ -63,6 +63,46 @@ might expect: sentences are not echoed, and `<<%1>>` is **not** parameter
 substitution — paragraphs have no `%n` parameters, and that spelling simply
 prompts with the text `%1`.
 
+## PROCs
+
+A VOC record whose attribute 1 is `PQ` (or `PQN`) is a **PROC**. Where a
+paragraph *is* a list of sentences, a PROC **builds** a command and then runs
+it — the older Pick mechanism, carried by accounts ported from UniData or
+OpenQM.
+
+```
+DPQ
+001 PQ
+002 S2          <- put the input pointer on word 2 of the command line
+003 HCOUNT      <- build "COUNT " into the output buffer
+004 A           <- copy the word under the pointer in after it
+005 P           <- execute what was built, and carry on
+```
+
+| opcode | |
+|---|---|
+| `O`*text* | write *text* to the terminal |
+| `H`*text* | append *text* to the output buffer; several `H` lines concatenate |
+| `A` / `A`*n* | copy the word under the input pointer (or word *n*) into the buffer |
+| `S`*n* | put the input pointer on word *n* |
+| `P` | execute the buffer — **and carry on**, so a PROC may run several commands |
+| `X` | stop |
+| `RI` / `RO` | reset the input pointer / empty the output buffer |
+| `GO` *label* | jump to a numeric label (`10 Omatched`) |
+| `IF A`*n* `=` *value* *command* | run *command* on a match; `#` for "not equal" |
+| `IF # A`*n* *command* | run *command* when word *n* is absent |
+
+**Word 1 is the verb**, so a PROC's first argument is word 2 — which is why
+`S2` is the usual opening line.
+
+**An opcode MVX does not know is named, not skipped.** The secondary input
+buffer, `T` terminal control, `STON`/`STOFF` stacking and the `[]` call are
+not implemented: they exist because PROC had no other way to do things MVX
+does directly. A PROC needing one fails loudly rather than doing half its job.
+
+These rules are UniData 8.3's and ScarletDME 2.6-6's, which agree on every
+opcode above.
+
 ## LOGIN — the account's own setup
 
 If the account's VOC holds a record named `LOGIN`, it runs when a session
@@ -84,8 +124,8 @@ CATALOG BP LOGIN
   one fired by a `LOGTO` from inside a running program sees 1, and should not
   prompt — the keystroke it reads is the one that program was waiting for.
 
-`LOGIN` may equally be a **paragraph** (above), which is what it is on
-UniData — a cataloged program cannot be a `LOGIN` there at all. The hook does
+`LOGIN` may equally be a **paragraph** or a **PROC** (above), which is what it
+is on UniData — a cataloged program cannot be a `LOGIN` there at all. The hook does
 not care: it runs the *sentence* `LOGIN`, whatever the record turns out to be.
 
 UniVerse additionally honours a record named after the account, and prefers
