@@ -174,12 +174,22 @@ X = HTTPGET(url)               ;* GET url -> the response body on a 2xx status,
                                ;* "" on a non-2xx status or a connection error
 S = HTTPGETFILE(url, path)     ;* GET url, writing a 2xx body to `path`;
                                ;* returns the HTTP status (-1 connect, -2 write)
+S = HTTPPOST(url, type, body, path)
+                               ;* POST body with Content-Type `type`, writing a
+                               ;* 2xx response to `path`; same status convention
 ```
 
 Plain HTTP/1.1 over POSIX sockets — no external dependency — with chunked
 transfer decoding. HTTPS is a follow-up. `HTTPGET` composes with `JSONDECODE`
-for JSON APIs, and the pair is the transport the MV package manager uses to
-reach a registry and pull release tarballs.
+for JSON APIs, and the set is the transport the MV package manager uses to
+reach a registry, pull release tarballs and report an install.
+
+**These three names are a contract with `mvx-lang/curl`**, which supersedes this
+package where TLS is needed and publishes the same signatures. A caller cannot
+tell which one answered, and that is the point: a source that calls `HTTPPOST`
+compiles in a plain checkout, whether or not curl is ever installed. It did not
+always — `HTTPPOST` existed only in curl, so mv_package's install reporting
+could not be compiled without first installing a package (mvx#286).
 
 ## Subroutine libraries
 
