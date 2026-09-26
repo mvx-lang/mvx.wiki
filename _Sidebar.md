@@ -13,6 +13,7 @@
 - [Version Control](git)
   - [Open Dict & Account Interchange](open-dict)
 - [Packages](packages)
+- [The Client Library (C API)](client-library)
 - [Deployment and the Daemon](deployment)
 - [Containers](containers)
 - [Tooling](tooling)
