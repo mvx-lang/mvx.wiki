@@ -9,6 +9,28 @@ directories. Nothing to operate.
 
 ## Multi host: mvx-lmdbd
 
+> **`lmdbnet` and `mvx-lmdbd` are deprecated** (mvx#327) and will be removed in a
+> named release. They push **nothing** into the backend — no `select_where`,
+> `select_order`, `count_where`, `sum_where`, join or explain — so every `WITH`
+> streams the whole id list to the verb and filters it there, and unlike local
+> `lmdb` it pays network latency to do it. `postgres` answers those in SQL.
+>
+> For a shared database, use **`postgres`**. For a local one, `sqlite` (the
+> default) or `lmdb`. Move an existing file with `CONVERT-FILE` — records,
+> dictionary and all:
+>
+> ```
+> > CONVERT-FILE ORDERS postgres
+> ```
+>
+> A networked account needs somewhere to connect to, which is a **connection
+> profile** rather than an address on every line — see *Named connections* below.
+>
+> Two things still work and warn rather than breaking: `CREATE-FILE USING
+> lmdbnet`, and a bare `$MVXDAEMON` binding a whole account. What no longer works
+> is a `BINDINGS` line naming a file and **no driver**: that used to mean lmdbnet
+> at `$MVXDAEMON`, which nobody chose, and now means the account's default.
+
 LMDB must never live on a network filesystem. For more than one host,
 `mvx-lmdbd` owns the environment exclusively and serialises access:
 
@@ -33,16 +55,17 @@ dictionaries, indexes, the VOC — lives in the daemon; directory files
 A file's backend is named at creation:
 
 ```
-> CREATE-FILE ORDERS                          local LMDB (default)
+> CREATE-FILE ORDERS                          the account's default (sqlite)
 > CREATE-FILE ARCHIVE DIR                      directory (git-native source)
-> CREATE-FILE SHARED USING lmdbnet /run/mvx-lmdbd.sock   networked LMDB
-> CREATE-FILE HOT USING lmdbnet               networked, default $MVXDAEMON
+> CREATE-FILE SHARED USING postgres            a shared SQL database
+> CREATE-FILE LOCAL USING lmdb                 a local key/value store
+> CREATE-FILE ORDERS USING @salesdb            a named connection (below)
 ```
 
-`USING <driver> {connection}` binds the file to a storage driver —
-`lmdbnet` today, and `postgres`/`mongo` as they arrive — recording it
-in the account's `BINDINGS` record and creating the file through that
-driver. `DELETE-FILE` removes the file and its binding; `LISTF` shows
+`USING <driver> {connection}` binds the file to a storage driver — `sqlite`,
+`lmdb`, `dir`, `postgres`, `mysql`, `mongo`, and the deprecated `lmdbnet` —
+recording it in the account's `BINDINGS` record and creating the file through
+that driver. `DELETE-FILE` removes the file and its binding; `LISTF` shows
 each file's backend by name (`lmdb`, `directory`, `lmdbnet`, ...).
 Different files may use different drivers and connections, so one
 account can mix local LMDB, networked files on several daemons,
@@ -52,16 +75,18 @@ reads them all through ordinary `OPEN`/`READ`/`WRITE`.
 The binding is a plain, hand-editable record: `SPEC driver {params}`
 per line (`*` as the spec binds every LMDB file; `params` is the
 driver's connection string, defaulting to `$MVXDAEMON` for lmdbnet).
-With no `BINDINGS` record, bare `$MVXDAEMON` binds the whole account
-to `lmdbnet` — the simple all-networked deployment. Binding is
-resolution only; existing data does not move when it changes.
+With no `BINDINGS` record, a bare `$MVXDAEMON` binds the whole account to
+`lmdbnet` — the simple all-networked deployment, which warns once per process
+now that the driver is deprecated. A line naming a file and no driver means the
+account's default, not lmdbnet. Binding is resolution only; existing data does
+not move when it changes.
 
 To actually move a file to a different backend, use **`CONVERT-FILE`**:
 
 ```
 > CONVERT-FILE ORDERS dir                         hash file -> directory file
 > CONVERT-FILE ORDERS lmdb                        directory file -> hash file
-> CONVERT-FILE ORDERS USING lmdbnet /run/mvx.sock   local -> networked
+> CONVERT-FILE ORDERS postgres                     local -> shared SQL
 ```
 
 `CONVERT-FILE file newtype {connection}` re-keys the file's records —
