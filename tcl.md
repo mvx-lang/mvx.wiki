@@ -140,6 +140,8 @@ one MVX uses.
 | `DELETE-FILE name` | delete a file |
 | `CLEAR-FILE name` | delete every record |
 | `LISTF` | the account's files |
+| `CONVERT-FILE file newtype {conn}` | move one file to another backend — records, dictionary and all |
+| `CONVERT-ACCOUNT newtype {FROM oldtype} {CONNECTION conn} {LISTONLY}` | move the whole account; skips directory files unless `FROM dir`, never converts `CATALOG`, does `VOC` last |
 | `COUNT {DICT} file {WITH item op value}` | record count; pushes `count(*)` (optionally filtered) into a SQL backend, or uses an active select list |
 | `SUM {DICT} file field {WITH item op value}` | total a numeric field; pushes `sum(col)` into a SQL backend when the field is a mapped `NUMERIC` column, else scans and OCONVs |
 | `LIST {DESCRIBE} {DICT} file {items} {WITH item op value {AND …}} {BY item}` | query; multiple `WITH`/`AND` conditions are ANDed (pushed to one SQL `WHERE`); `DESCRIBE` prints the plan instead of running it |

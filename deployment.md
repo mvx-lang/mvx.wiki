@@ -92,8 +92,43 @@ To actually move a file to a different backend, use **`CONVERT-FILE`**:
 `CONVERT-FILE file newtype {connection}` re-keys the file's records —
 and its dictionary — into the new backend verbatim, so a hash file
 round-trips to a directory file and back without loss, and the `%FILE%`
-control record is restamped to the new type. It is the per-file
-companion to mvx-convert-acct (which rebuilds a whole account).
+control record is restamped to the new type.
+
+### A whole account at once: `CONVERT-ACCOUNT`
+
+Moving every file one `CONVERT-FILE` at a time invites missing one, which is
+a poor way to retire a backend. `CONVERT-ACCOUNT` does the account:
+
+```
+> CONVERT-ACCOUNT sqlite                       everything not already there
+> CONVERT-ACCOUNT postgres FROM lmdbnet        only what is on the old driver
+> CONVERT-ACCOUNT postgres CONNECTION @sales   with a connection profile
+> CONVERT-ACCOUNT sqlite LISTONLY              print the plan, change nothing
+```
+
+`FROM` is the deprecation case — *move what is on `lmdbnet`, leave the rest
+alone*. `LISTONLY` prints the plan and touches nothing, which is how to find
+out what a conversion would do rather than discovering it afterwards.
+
+Three rules are worth knowing before you run it:
+
+- **A directory file is skipped** unless you write `FROM dir`. The point of a
+  `dir` file is that its records are OS files a person can read and `git` can
+  diff; converting one to a hash backend destroys exactly the property it was
+  created for. So the obvious command leaves your `BP` alone.
+- **`CATALOG` is never converted**, not even by `FROM dir`. The shell reaches a
+  cataloged verb by path — a VOC record says `CATALOG/CREATE-FILE` and the
+  shell execs it — so converting it would stop every verb in the account from
+  running.
+- **`VOC` goes last.** Resolution starts there, so it is the one file whose
+  move changes where everything else is looked up.
+
+There is **no rollback across an account**. Each `CONVERT-FILE` is individually
+atomic — it stages into a temp file, then replaces — so a failure part-way
+leaves the earlier files converted and the later ones untouched, and the report
+names what did not make it. If the *first* file fails, nothing has been
+converted and the run stops there rather than repeating the same error for
+every file: a wrong target fails the same way for all of them.
 
 What the daemon guarantees:
 
