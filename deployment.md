@@ -417,27 +417,28 @@ backends (networked-LMDB tokens, the Postgres driver) are tracked in
 Hash files are binary, so an account is never committed as-is. Git
 tracks the **directory form** — each file as `NAME/` (one text file per
 record) beside `NAME.DICT/` (its dictionary) — while a **live account is
-hash files with no `.DICT`**. `mvx-convert-acct` moves between the two:
+hash files with no `.DICT`**.
+
+`mvx-git-adopt` turns the first into the second:
 
 ```
-mvx-convert-acct <account>            directory form -> live hash files
-mvx-convert-acct --export <account>   live hash files -> directory form
+mvx-git-adopt <account>        directory form -> live hash files
 ```
 
-On **import**, every file is rebuilt as the backend its dictionary's
-`%FILE%` control record names — a hash file for an `lmdb` file, a
-directory file (keeping its `NAME.DICT`) for a `dir` file — then `BUILD`
-catalogs `BP` and links packages. On **export**, each hash file is
-written out as `NAME/` + `NAME.DICT/`, copying the dictionary verbatim
-so its `%FILE%` still records the real backend. `%FILE%` is the file
-definition, so a committed dictionary alone recreates its file.
+**It goes one way only.** Every file is rebuilt as the backend its
+dictionary's `%FILE%` control record names — a hash file for an `lmdb`
+file, a directory file (keeping its `NAME.DICT`) for a `dir` file — then
+`BUILD` catalogs `BP` and links packages. `%FILE%` is the file definition,
+so a committed dictionary alone recreates its file.
 
-You rarely call `mvx-convert-acct` directly — **`mvx-git` does it for
-you**: it rebuilds the account after `clone`/`checkout`/`pull` and
-exports it before `commit`/`add` (see [Version Control](git)). Run
-`mvx-convert-acct` by hand only for a *plain* `git` checkout — the
-bootstrap that turns mvx-lang's own `system` account and packages into
-real accounts before `mvx-git` exists.
+There is no export tool and no `--export` flag. The other direction is not
+a conversion step at all: `mvx-git` writes the directory form itself, from
+the live records, as part of `add`/`commit` (see [Version Control](git)).
+
+You rarely call `mvx-git-adopt` directly — **`mvx-git clone` adopts for
+you** when the clone carries a `.mvx` descriptor. Run it by hand only for a
+*plain* `git` checkout — the bootstrap that turns mvx-lang's own `system`
+account and packages into real accounts before `mvx-git` exists.
 
 This is the stock-to-site delivery path — combined with record-level
 branch, merge, and cherry-pick (see [Version Control](git)), a

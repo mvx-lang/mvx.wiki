@@ -179,7 +179,7 @@ git tooling read it as a normal repository (records tracked at
 plain `git clone`/`checkout` materialises the records as *files* —
 "incorrectly", since the real working tree is the live records — but the
 committed `.mvx` marks the result as an account, so `mvx-git clone` (or
-`mvx-convert-acct`) rebuilds it into a working account.
+`mvx-git-adopt`) rebuilds it into a working account.
 
 ```sh
 cd myacct
@@ -211,7 +211,7 @@ entry, not a directory file.
 mvx-lang repo is one. mvx-git sees the `.mvx`, but since the account has
 no repository of its own it forwards to the enclosing repo and never
 creates a nested `.git`; after cloning that repo, rebuild the account on
-disk with `mvx-convert-acct` (or clone it directly with `mvx-git`).
+disk with `mvx-git-adopt` (or clone it directly with `mvx-git`).
 
 **Everything else is real git.** Any command the engine does not
 implement, and *any* command run outside an account with its own `.git`,
@@ -219,8 +219,8 @@ is forwarded verbatim to `git` — so `mvx-git` is still a drop-in git.
 
 **Clone and adoption.** `mvx-git clone` forwards to `git clone`; if the
 clone carries a `.mvx` descriptor it is adopted into a live account by
-`mvx-convert-acct` (which builds the hash files from the checked-out
-directory form). `mvx-convert-acct` is needed *only* for this — turning a
+`mvx-git-adopt` (which builds the hash files from the checked-out
+directory form). `mvx-git-adopt` is needed *only* for this — turning a
 plain-git checkout into a working account — never on `mvx-git`'s own
 add/commit/checkout.
 
@@ -237,10 +237,10 @@ never run — it just stops setting itself up, with nothing said.
 Adoption now says it:
 
 ```
-mvx-convert-acct: this account's login is the record `bench', named
-                  after the account -- which is how UniVerse names
-                  one.  MVX runs only `LOGIN', so nothing will run
-                  on entry here.  Copy it to `LOGIN' to keep it.
+mvx-git-adopt: this account's login is the record `bench', named
+               after the account -- which is how UniVerse names
+               one.  MVX runs only `LOGIN', so nothing will run
+               on entry here.  Copy it to `LOGIN' to keep it.
 ```
 
 It reports; it does not rewrite the record. Which record is the login is the

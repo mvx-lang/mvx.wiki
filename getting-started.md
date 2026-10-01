@@ -33,7 +33,7 @@ It writes:
 
 | path | contents |
 |---|---|
-| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-lmdbd`, `mvx-convert-acct`, `mvx-git` |
+| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-git-adopt`, `mvx-msgd`, `mvx-launch`, plus `mvx-lmdbd` and `mvx-lmdbd-admin` when built with the daemon; `mvx-git` arrives with the **git** package |
 | `<prefix>/lib` | `libmvxrt`, the storage drivers, `mvx_crt.o` |
 | `<prefix>/share/mvx/system` | the standard verbs and master VOC, plus the bundled packages |
 
