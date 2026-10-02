@@ -408,8 +408,8 @@ with no package to install and no build flag to set.
 
 `READU` locks a record until `WRITE`, `DELETE`, or `RELEASE`
 (`WRITEU` writes while keeping the lock). Locks are per session. When a
-backend arbitrates between sessions — the `mvx-lmdbd` daemon, or a
-Postgres file (via session-level advisory locks) — the lock is held in
+backend arbitrates between sessions — a Postgres file does, via
+session-level advisory locks — the lock is held in
 the backend, so it is honoured across processes and released when the
 holding session ends. A purely local (embedded LMDB / directory) file
 uses the process-local lock table, which coordinates only within one

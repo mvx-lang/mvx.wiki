@@ -23,10 +23,12 @@ Highlights:
   instructions; the standard prime-sieve benchmark runs at ~99% of an
   equivalent C program.
 - **Pluggable storage.** MV files bind to backends through a small
-  driver contract. Two drivers ship: embedded LMDB and plain
-  directories (attributes as lines — the git-friendly shape). A third,
-  `lmdbnet`, reaches an `mvx-lmdbd` daemon over the network; switching an
-  account from embedded to networked is one environment variable.
+  driver contract. Local ones: SQLite (the default), embedded LMDB, and
+  plain directories (attributes as lines — the git-friendly shape).
+  Networked ones: Postgres, MySQL and MongoDB, reached through a named
+  connection profile so the committed binding never holds an address.
+  Moving a file between them is `CONVERT-FILE`; a whole account,
+  `CONVERT-ACCOUNT`.
 - **The classic environment.** TCL with VOC dispatch, `LIST`/`SELECT`
   queries driven by dictionaries, select lists that flow between
   commands, `ED`, and the full verb set — with all verbs written in
@@ -42,7 +44,7 @@ Highlights:
 |---|---|
 | `mvx-basic` | compiler and link driver |
 | `mvx` | the classic TCL shell |
-| `mvx-lmdbd` | the networked storage daemon |
+| `mvx-msgd` | the session registry and message daemon |
 | `verbs/` | standard verbs (BASIC source) |
 | `packages/` | shipped packages: `cmd`, `git`, `sample` |
 | `examples/` | FSDEMO, SNAKE |

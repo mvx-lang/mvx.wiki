@@ -296,7 +296,7 @@ Three rules are worth knowing before you rely on it:
   program that handles the refused write by logging it cannot leave half its
   work committed. Use `ABORT` to give up on purpose.
 - **A backend without transactions refuses the write.** `sqlite`, `postgres`
-  and `mysql` can hold one; `dir`, `lmdb`, `lmdbnet` and `mongo` cannot, so a
+  and `mysql` can hold one; `dir`, `lmdb` and `mongo` cannot, so a
   write to one of those inside a transaction fails rather than being quietly
   committed on its own — soft under `ON ERROR`, fatal without. See
   [Files](files.md) for which backend an account is using.

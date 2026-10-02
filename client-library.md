@@ -173,7 +173,7 @@ host has no such backend it hands the decision back:
 
 ```c
 char instead[64];
-switch (mvxc_bind_file(s, "PARTS", "lmdbnet", instead, sizeof instead)) {
+switch (mvxc_bind_file(s, "PARTS", "postgres", instead, sizeof instead)) {
 case MVXC_OK:       break;                    /* bound, or already the default */
 case MVXC_NOTFOUND: /* no such backend here; `instead` is what this host
                        would offer.  Ask your user, then call again with it. */

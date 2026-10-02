@@ -1,54 +1,51 @@
-# Deployment and the Daemon
+# Deployment
 
 ## Single host: embedded
 
-The default. Each account directory carries its own
-`mvxdata.lmdb` environment; concurrent sessions on one host share it
-safely (LMDB single-writer, many readers). Directory files are plain
+The default. Each account directory carries its own local database —
+`mvxdata.sqlite`, or `mvxdata.lmdb` for an `lmdb` account; concurrent
+sessions on one host share it safely. Directory files are plain
 directories. Nothing to operate.
 
-## Multi host: mvx-lmdbd
+A local database can live outside the account, which is what a container
+needs when the image is read-only and the data belongs on a mounted volume.
+That is a **connection profile** — see *Named connections* below.
 
-> **`lmdbnet` and `mvx-lmdbd` are deprecated** (mvx#327) and will be removed in a
-> named release. They push **nothing** into the backend — no `select_where`,
-> `select_order`, `count_where`, `sum_where`, join or explain — so every `WITH`
-> streams the whole id list to the verb and filters it there, and unlike local
-> `lmdb` it pays network latency to do it. `postgres` answers those in SQL.
->
-> For a shared database, use **`postgres`**. For a local one, `sqlite` (the
-> default) or `lmdb`. Move an existing file with `CONVERT-FILE` — records,
-> dictionary and all:
->
-> ```
-> > CONVERT-FILE ORDERS postgres
-> ```
->
-> A networked account needs somewhere to connect to, which is a **connection
-> profile** rather than an address on every line — see *Named connections* below.
->
-> Two things still work and warn rather than breaking: `CREATE-FILE USING
-> lmdbnet`, and a bare `$MVXDAEMON` binding a whole account. What no longer works
-> is a `BINDINGS` line naming a file and **no driver**: that used to mean lmdbnet
-> at `$MVXDAEMON`, which nobody chose, and now means the account's default.
+## More than one host
 
-LMDB must never live on a network filesystem. For more than one host,
-`mvx-lmdbd` owns the environment exclusively and serialises access:
+An embedded database must never live on a network filesystem, so an account
+reached from several hosts puts its files on a server built for it:
+**`postgres`**, or `mysql` or `mongo`.
 
-```sh
-mvx-lmdbd -d /var/mvx/data -s /run/mvx-lmdbd.sock     # or -p 4700 for TCP
+```
+> SET-CONNECTION salesdb driver=postgres address=mvxdb:5432 dbname=mvx user=app
+> CREATE-FILE ORDERS USING @salesdb
 ```
 
-Clients switch with one variable — the promised config swap:
+The committed `BINDINGS` record names only the profile (`ORDERS @salesdb`),
+so it carries no address and no password; the profile is local and private.
 
-```sh
-export MVXDAEMON=/run/mvx-lmdbd.sock             # or host:4700
-mvx -a /path/to/account
+Moving an existing file is `CONVERT-FILE` — records, dictionary and all —
+and a whole account is `CONVERT-ACCOUNT`:
+
+```
+> CONVERT-FILE ORDERS postgres
+> CONVERT-ACCOUNT postgres
 ```
 
-With only `$MVXDAEMON` set, every LMDB-backed file — data,
-dictionaries, indexes, the VOC — lives in the daemon; directory files
-(BP source) stay local. No application change, no relink: the
-`lmdbnet` driver presents the identical contract over the wire.
+> **There used to be a daemon of our own.** `mvx-lmdbd`, reached through an
+> `lmdbnet` driver, served LMDB over a socket. Both were removed (mvx#327)
+> after a deprecation in v0.6.0. The reason was pushdown: `lmdbnet` supplied
+> none of `select_where`, `select_order`, `count_where`, `sum_where`, join or
+> explain, so every `WITH` streamed the whole id list to the verb and filtered
+> it there — and unlike embedded `lmdb` it paid network latency to do it.
+> `postgres` answers those in SQL, holds record locks across sessions, and is
+> not ours to maintain.
+>
+> If you have an account on it, the last release that can read it is v0.6.0.
+> Move the files from there with `CONVERT-ACCOUNT postgres CONNECTION @salesdb`
+> before upgrading. `$MVXDAEMON` is no longer read: an account that still sets
+> it is simply unbound and takes the account's default.
 
 ## Choosing a backend per file
 
@@ -63,23 +60,18 @@ A file's backend is named at creation:
 ```
 
 `USING <driver> {connection}` binds the file to a storage driver — `sqlite`,
-`lmdb`, `dir`, `postgres`, `mysql`, `mongo`, and the deprecated `lmdbnet` —
-recording it in the account's `BINDINGS` record and creating the file through
-that driver. `DELETE-FILE` removes the file and its binding; `LISTF` shows
-each file's backend by name (`lmdb`, `directory`, `lmdbnet`, ...).
-Different files may use different drivers and connections, so one
-account can mix local LMDB, networked files on several daemons,
-directory files, and (later) SQL or document stores — and one program
-reads them all through ordinary `OPEN`/`READ`/`WRITE`.
+`lmdb`, `dir`, `postgres`, `mysql` or `mongo` — recording it in the account's
+`BINDINGS` record and creating the file through that driver. `DELETE-FILE`
+removes the file and its binding; `LISTF` shows each file's backend by name.
+Different files may use different drivers and connections, so one account can
+mix a local database, files on several servers and directory files — and one
+program reads them all through ordinary `OPEN`/`READ`/`WRITE`.
 
-The binding is a plain, hand-editable record: `SPEC driver {params}`
-per line (`*` as the spec binds every LMDB file; `params` is the
-driver's connection string, defaulting to `$MVXDAEMON` for lmdbnet).
-With no `BINDINGS` record, a bare `$MVXDAEMON` binds the whole account to
-`lmdbnet` — the simple all-networked deployment, which warns once per process
-now that the driver is deprecated. A line naming a file and no driver means the
-account's default, not lmdbnet. Binding is resolution only; existing data does
-not move when it changes.
+The binding is a plain, hand-editable record: `SPEC driver {params}` per line
+(`*` as the spec binds every file; `params` is the driver's connection string,
+or `@name` for a profile). A line naming a file and **no driver** means the
+account's default. Binding is resolution only; existing data does not move
+when it changes.
 
 To actually move a file to a different backend, use **`CONVERT-FILE`**:
 
@@ -101,13 +93,13 @@ a poor way to retire a backend. `CONVERT-ACCOUNT` does the account:
 
 ```
 > CONVERT-ACCOUNT sqlite                       everything not already there
-> CONVERT-ACCOUNT postgres FROM lmdbnet        only what is on the old driver
+> CONVERT-ACCOUNT postgres FROM lmdb          only what is on one backend
 > CONVERT-ACCOUNT postgres CONNECTION @sales   with a connection profile
 > CONVERT-ACCOUNT sqlite LISTONLY              print the plan, change nothing
 ```
 
-`FROM` is the deprecation case — *move what is on `lmdbnet`, leave the rest
-alone*. `LISTONLY` prints the plan and touches nothing, which is how to find
+`FROM` is the retirement case — *move what is on the backend being retired,
+leave the rest alone*. `LISTONLY` prints the plan and touches nothing, which is how to find
 out what a conversion would do rather than discovering it afterwards.
 
 Three rules are worth knowing before you run it:
@@ -146,85 +138,40 @@ failure, the single-writer throughput ceiling remains, and
 replication/HA is not provided. Protocol integers are host-order —
 keep daemon and clients on the same architecture for now.
 
-## Multiple accounts on one daemon
+## Several accounts on one server, isolated by namespace
 
-Several accounts can share one `mvx-lmdbd`, isolated by **namespace**:
+A profile's **`namespace`** is what keeps two accounts on one database apart.
+Each backend spends it as its own native partition: postgres as the
+**schema**, mongo as the **database**. Same-named files in different
+namespaces are fully isolated — two accounts can each have their own private
+`ORDERS`.
 
-- **One environment per namespace.** Every request names a namespace
-  (≈ a Pick account), and the daemon keeps a separate LMDB environment
-  for each under `<datadir>/<namespace>/`. Same-named files in different
-  namespaces are fully isolated — two accounts can each have their own
-  private `ORDERS` — and each namespace gets its own budget of files
-  rather than sharing one global cap.
-- **The namespace defaults to the account name.** A file bound to a
-  daemon uses the account's own namespace (the basename of its account
-  directory) unless the binding says otherwise. So pointing two accounts
-  at one daemon isolates them automatically.
-- **Sharing is explicit — the Q-pointer analog.** To share a file, name
-  its home namespace in the `BINDINGS` line: `SPEC lmdbnet addr namespace`.
-  Any account that names `SALES` reads `SALES`'s data:
+- **It defaults to the account's own name** (the basename of the account
+  directory), so pointing two accounts at one server isolates them with no
+  configuration at all.
+- **Sharing is explicit — the Q-pointer analog.** Name the home namespace in
+  the profile, and any account that names `SALES` reads `SALES`'s data:
 
   ```
-  ORDERS     lmdbnet  mvxdb-a:4300  SALES
-  CUSTOMERS  lmdbnet  mvxdb-a:4300  SALES
+  > SET-CONNECTION sales driver=postgres address=mvxdb:5432 dbname=mvx namespace=SALES
+  > CREATE-FILE ORDERS USING @sales
   ```
 
-  Omit the namespace and the account gets its own. `$MVXDAEMON` binds the
-  whole account to a daemon in the account's own namespace.
-- **Locking is coordinated, and namespace-scoped.** The daemon is the
-  single lock authority; a `READU` from one account blocks another only
-  when they address the *same* namespace + file + record. Locks are
-  leased to the connection (dropped on disconnect).
-- **Dictionaries are per-account views.** A remote data file's dictionary
-  (and its `%FILE%`/`%INDEXES%` control records) lives with the account
-  that binds it, so different accounts can hold different column
-  definitions over the same shared data. Index *data* is shared in the
-  namespace; index *definitions* are local.
-- **No cross-daemon atomicity.** An account can bind files on several
-  daemons at once, but each daemon is its own lock and transaction
-  authority — a unit of work spanning two daemons cannot be one
+- **Dictionaries are per-account views.** A shared data file's dictionary
+  (and its `%FILE%`/`%INDEXES%` control records) lives with the account that
+  binds it, so different accounts can hold different column definitions over
+  the same shared data. Index *data* is shared; index *definitions* are
+  local.
+- **Locking is the server's.** A `READU` on a postgres file takes a
+  session-level advisory lock, so it is honoured across processes and
+  released when the session ends.
+- **No cross-server atomicity.** An account can bind files on several
+  servers, but a unit of work spanning two of them cannot be one
   transaction.
 
-Still open (see the investigation, [#5](https://github.com/mvx-lang/mvx/issues/5)):
-a slow client can still stall others
-([#10](https://github.com/mvx-lang/mvx/issues/10)).
-
-*Migration note:* pre-namespace data written by an earlier daemon lived
-in a single `<datadir>/mvxdata.lmdb`; it is not read by the namespaced
-daemon (which looks under `<datadir>/<namespace>/`). There is no
-production data at this stage, so no migration path is provided.
-
-### Authenticating a namespace
-
-By default the daemon runs **open** — any client that reaches the port
-can access any namespace. To require a token, provision each namespace on
-the daemon host with **`mvx-lmdbd-admin`**, a standalone tool (no MVX
-runtime needed):
-
-```sh
-mvx-lmdbd-admin -d /data create-account SALES     # prints the token once
-```
-
-This writes a salted hash of a generated token into the creds list
-`/data/accounts` (mode `0600`) — the token itself is never stored. Once
-the file exists the daemon **requires authentication** for every
-namespace: a connection must present a matching token before any
-operation. Give the token to the client through its credential store:
-
-```
-SET-CREDENTIAL lmdbnet mvxdb:4300 SALES token=<token>
-```
-```
-BINDINGS:  ORDERS  lmdbnet  mvxdb:4300  SALES
-```
-
-The lmdbnet driver reads the token from `.mvx-private` and authenticates
-the connection automatically; an account with no token, or the wrong one,
-is denied. Provisioning is offline and local — access to the daemon's
-data dir is the trust boundary, so there is no admin password on the
-wire. `mvx-lmdbd-admin` also has `rotate`, `delete-account`, and
-`list-accounts`. The daemon and this tool stay **Pick-agnostic**: a
-namespace is just an opaque partition, authorised by a bearer token.
+Authentication is the server's too: a postgres role and password, a mongo
+user. The password belongs in the credential store or the environment, never
+in `BINDINGS` — see *Credentials and secrets* below.
 
 ### Named connections
 
@@ -234,7 +181,7 @@ names only the connection; the deployment-specific host, namespace, and
 token live in the local (git-ignored) `.mvx-private/connections`:
 
 ```
-> SET-CONNECTION salesdb driver=lmdbnet address=mvxdb:4300 namespace=SALES token=<token>
+> SET-CONNECTION salesdb driver=postgres address=mvxdb:5432 dbname=mvx user=app password=<pw> namespace=SALES
 > CREATE-FILE ORDERS USING @salesdb
 > CREATE-FILE CUSTOMERS USING @salesdb
 ```
@@ -243,15 +190,18 @@ BINDINGS:  ORDERS     @salesdb
            CUSTOMERS  @salesdb
 ```
 
-Move the daemon to a new host and you change **one** field —
-`SET-CONNECTION salesdb address=newhost:4300` — with no change to
-`BINDINGS` and nothing to re-commit. The same profile carries the token,
+Move the database to a new host and you change **one** field —
+`SET-CONNECTION salesdb address=newhost:5432` — with no change to
+`BINDINGS` and nothing to re-commit. The same profile carries the password,
 so a connection is the single place a file's whole remote binding lives;
-`LIST-CONNECTIONS` shows the profiles with secret fields masked. It is
-also how a container injects a target — set `MVXCONN_SALESDB_ADDRESS` and
-`MVXCONN_SALESDB_TOKEN` and no file is needed. The same mechanism
-carries Postgres and other backends. The older inline form
-(`CREATE-FILE … USING lmdbnet <addr>`) still works.
+`LIST-CONNECTIONS` shows the profiles with secret fields masked. It is also
+how a container injects a target — set `MVXCONN_SALESDB_ADDRESS` and
+`MVXCONN_SALESDB_PASSWORD` and no file is needed.
+
+The local backends read a profile too (mvx#326), which is how a `sqlite` or
+`lmdb` database lives outside the account — on a mounted volume, where a
+read-only image needs it. The inline form (`CREATE-FILE … USING postgres
+<addr>`) still works for a one-off.
 
 ## Postgres
 
@@ -355,7 +305,7 @@ git-ignored. `BINDINGS` names only the non-secret reference (driver,
 target, key); the runtime resolves the secret from the store.
 
 ```
-> SET-CREDENTIAL lmdbnet mvxdb-a:4300 SALES token=abc123
+> SET-CREDENTIAL mongo mvxdb-a:27017 SALES token=abc123
 > SET-CREDENTIAL postgres db:5432 mvx user=app password=s3cret
 > LIST-CREDENTIALS                       values are masked
 ```
@@ -366,7 +316,7 @@ is `field=value`, where the value runs to end-of-line and may contain
 spaces and other characters (so an arbitrary secret survives verbatim):
 
 ```
-lmdbnet  mvxdb-a:4300  SALES  token=abc123
+mongo    mvxdb-a:27017 SALES  token=abc123
 postgres db:5432       mvx    user=app
 postgres db:5432       mvx    password=p@ss w0rd :/@
 ```
@@ -524,8 +474,8 @@ embedded file and a daemon file coexist in one account.
 
 `$MVXPRIV` comes from the process environment — system-level
 configuration that account data cannot write. In containers, run app
-sessions stateless with the account on a volume or entirely behind
-`mvx-lmdbd`, and grant `unrestricted` only where a shell escape is truly
+sessions stateless with the account's data on a volume or on a shared
+server, and grant `unrestricted` only where a shell escape is truly
 needed.
 
 ## Sessions and ports (`mvx-msgd`)

@@ -10,7 +10,7 @@ cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/llvm
 ninja -C build
 ```
 
-This produces `build/bin/{mvx-basic,mvx,mvx-lmdbd}`, the runtime and storage
+This produces `build/bin/{mvx-basic,mvx,mvx-msgd}`, the runtime and storage
 drivers in `build/lib/`, and the **system account** — the compiled
 standard verbs and master VOC — in `build/system/`.
 
@@ -33,7 +33,7 @@ It writes:
 
 | path | contents |
 |---|---|
-| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-git-adopt`, `mvx-msgd`, `mvx-launch`, plus `mvx-lmdbd` and `mvx-lmdbd-admin` when built with the daemon; `mvx-git` arrives with the **git** package |
+| `<prefix>/bin` | `mvx`, `mvx-basic`, `mvx-git-adopt`, `mvx-msgd`, `mvx-launch`; `mvx-git` arrives with the **git** package |
 | `<prefix>/lib` | `libmvxrt`, the storage drivers, `mvx_crt.o` |
 | `<prefix>/share/mvx/system` | the standard verbs and master VOC, plus the bundled packages |
 
