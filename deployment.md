@@ -239,6 +239,53 @@ authoritative data); a mirror-mapped file, whose SQL is only a derived
 projection of an authoritative record blob, uses the process-local lock
 table instead.
 
+## MySQL and MariaDB
+
+A file can live on MySQL or MariaDB through the `mysql` driver — one table
+per file, `(id, doc)`, the record as a JSON document. Both servers are
+supported and the driver avoids MySQL-only syntax where it can: attribute
+expressions use `JSON_UNQUOTE(JSON_EXTRACT(...))` rather than the `->>`
+shorthand, which MariaDB does not accept.
+
+```
+> SET-CONNECTION mydb driver=mysql address=db:3306 dbname=mvx user=app password=<pw>
+> CREATE-FILE ORDERS USING @mydb
+```
+
+**One difference between the two, and it is about indexes.** Indexing an
+**un-mapped** attribute needs a *multi-valued* index — MySQL 8.0.17 and
+later — because the push-down asks whether any one of the attribute's values
+matches, and a multi-valued index is the only kind that question can use.
+MariaDB does not implement multi-valued indexes at all, so there:
+
+```
+> CREATE-INDEX ORDERS CITY
+ORDERS.CITY cannot be indexed by this backend
+the query still works -- the filter runs in the backend or the
+verb, unindexed, so only speed is lost
+```
+
+Nothing silently changes meaning: the `WITH` is still pushed into MariaDB as
+`JSON_CONTAINS(JSON_EXTRACT(...))` and still answers correctly, including for
+multivalued attributes. Only the index is absent, so the server scans.
+
+**The workaround is to map the field first**, which gives it a real column
+that both servers index normally:
+
+```
+> CREATE-MAP ORDERS CITY
+> CREATE-INDEX ORDERS CITY
+index ORDERS.CITY built, 2 record(s)
+```
+
+|  | MySQL 8 | MariaDB |
+|---|---|---|
+| mapped column | indexed | indexed |
+| un-mapped attribute | indexed (multi-valued) | refused; pushed down and scanned |
+
+The driver is built only where a MySQL/MariaDB client library is present and
+is skipped otherwise.
+
 ## MongoDB
 
 A file can also live on MongoDB. Each account/namespace is a
