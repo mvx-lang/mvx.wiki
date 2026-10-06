@@ -117,6 +117,28 @@ no environment variables are needed and the whole prefix can be moved or
 renamed as a unit. The `MVXSYSTEM`, `MVXDRIVERS`, and `MVXBIN` variables
 still override those locations when you want them to.
 
+### What the host has to provide
+
+A release tarball carries most of what it needs, including `libedit`,
+`liblmdb`, `libtinfo`, `libz` and `libzstd`. Three libraries it does **not**
+carry, measured from the published v0.7.3 tarball:
+
+| library | wanted by | if absent |
+|---|---|---|
+| `libsqlite3.so.0` | the sqlite driver — **the default backend** | that backend is unavailable; `CREATE-FILE` has nowhere to go |
+| `libpq.so.5` | the postgres driver | that backend is skipped, mvx runs on |
+| `libcurl.so.4` | the **curl** extension, the HTTPS transport `mvpkg` uses | a loader error once per process, from any command that uses an extension |
+
+On Debian and Ubuntu: `libsqlite3-0 libpq5 libcurl4`. On RHEL, Rocky and
+Alma: `sqlite-libs libpq libcurl`.
+
+A **driver** whose library is missing is skipped deliberately — the release
+will not bundle `libpq`, which is coupled to somebody else's server version
+and is the host's to choose, and an absent backend simply is not offered. An
+**extension** is not skipped the same way: it reports the missing library and
+carries on, so `libcurl4` is the one whose absence you will notice without
+having asked for anything (mvx#356).
+
 ## Your first program
 
 ```sh
